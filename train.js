@@ -1,0 +1,348 @@
+﻿(() => {
+  'use strict';
+
+  const canvas = document.querySelector('#game');
+  const ctx = canvas.getContext('2d');
+  const $ = (selector) => document.querySelector(selector);
+  const WIDTH = canvas.width;
+  const HEIGHT = canvas.height;
+
+  const levels = [
+    {
+      title: 'The First Carriage', subtitle: 'NORTHBOUND - 9:17 PM', time: 120,
+      objective: 'Inspect the <strong>conductor</strong> and search the <strong>abandoned case</strong>.',
+      intro: 'The 9:17 is bound for London through a hard night storm. A nervous conductor and a case left beneath the seats have caught your eye. Inspect both before time runs out.',
+      targets: [
+        { id: 'conductor', name: 'The Conductor', icon: 'C', x: 112, y: 266, duration: 2.1, points: 120, clue: 'A brass button is missing from his coat. He last saw it beside the luggage rack.' },
+        { id: 'case', name: 'The Abandoned Case', icon: 'B', x: 681, y: 371, duration: 2.6, points: 150, clue: 'Inside: a torn ticket to York and a note reading: platform 4 - alone.' }
+      ],
+      obstacles: [
+        { x: 248, y: 265, w: 112, h: 49 }, { x: 440, y: 265, w: 112, h: 49 },
+        { x: 248, y: 329, w: 112, h: 49 }, { x: 440, y: 329, w: 112, h: 49 },
+        { x: 124, y: 359, w: 42, h: 32, luggage: true }
+      ], hazards: []
+    },
+    {
+      title: 'The Sleeper Car', subtitle: 'AFTER YORK - 10:03 PM', time: 105,
+      objective: 'Question the <strong>sleeper porter</strong> and find the <strong>blue scarf</strong>. Watch the service cart.',
+      intro: 'New evidence points to a figure who slipped through the sleeper car. The porter and a blue scarf near the far door may tell you who they are. The service cart is on the move - watch its route.',
+      targets: [
+        { id: 'porter', name: 'The Sleeper Porter', icon: 'P', x: 107, y: 260, duration: 2.7, points: 180, clue: 'The porter saw someone in a blue scarf leave the sleeper car just after York.' },
+        { id: 'scarf', name: 'The Blue Scarf', icon: 'S', x: 689, y: 230, duration: 2.8, points: 190, clue: 'A blue scarf snagged on the latch carries a fresh smear of coal dust.' }
+      ],
+      obstacles: [
+        { x: 222, y: 252, w: 105, h: 54 }, { x: 362, y: 252, w: 105, h: 54 },
+        { x: 502, y: 252, w: 105, h: 54 }, { x: 222, y: 330, w: 105, h: 54 },
+        { x: 502, y: 330, w: 105, h: 54 }, { x: 365, y: 344, w: 56, h: 36, luggage: true }
+      ], hazards: [{ x: 390, y: 197, r: 18, speed: 64, dir: 1, min: 345, max: 465 }]
+    }
+  ];
+
+  let levelIndex = 0;
+  let score = 0;
+  let secondsLeft = 120;
+  let running = false;
+  let lastFrame = 0;
+  let toastSeconds = 0;
+  let investigation = null;
+  let found = [];
+  let clues = [];
+  let hazards = [];
+  let keys = Object.create(null);
+  let player = { x: 400, y: 402, radius: 12, speed: 178, facing: 'up', walk: 0 };
+
+  const level = () => levels[levelIndex];
+  const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+  const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+  function showModal(type) {
+    const settings = {
+      intro: ['A CASE FOR INSPECTOR VALE', levelIndex ? 'A clue in the sleeper car' : 'Murder on the 9:17', level().intro, levelIndex ? 'Continue the case' : 'Begin investigation', 'I'],
+      between: ['NEW EVIDENCE - CASE FILE 01', 'The trail leads on', 'Both clues fit together. Someone boarded at York, and the missing button matches thread caught on the sleeper door. A figure in a blue scarf may be our suspect.', 'Board the sleeper car', 'E'],
+      won: ['CASE CLOSED - LONDON, 10:21 PM', 'The mystery is solved', 'The blue scarf belongs to a passenger with fresh coal dust on their sleeve - the only person who could have reached the engine between York and London. Your investigation brings the culprit to justice. Final score: ' + score + ' points.', 'Play again', 'W'],
+      lost: ['THE TRAIN REACHES LONDON', 'The trail has gone cold', 'The train pulls into the station before you can finish. You gathered ' + clues.length + ' of 4 clues and earned ' + score + ' points.', 'Try again', 'T']
+    }[type];
+    $('#overlay').classList.remove('hidden');
+    $('#eyebrow').textContent = settings[0];
+    $('#modalTitle').textContent = settings[1];
+    $('#modalText').textContent = settings[2];
+    $('#modalAction').textContent = settings[3];
+    $('#seal').textContent = settings[4];
+    $('#modalAction').onclick = () => {
+      if (type === 'between') { levelIndex = 1; setupLevel(); return; }
+      if (type === 'won' || type === 'lost') { newGame(); return; }
+      $('#overlay').classList.add('hidden');
+      running = true;
+      lastFrame = performance.now();
+      $('#status').innerHTML = 'Move close to a person or object, face it, then press <b>SPACE</b> to inspect.';
+    };
+  }
+
+  function setupLevel() {
+    player = { x: 400, y: 402, radius: 12, speed: 178, facing: 'up', walk: 0 };
+    secondsLeft = level().time;
+    found = level().targets.map(() => false);
+    hazards = level().hazards.map(h => ({ ...h }));
+    investigation = null;
+    running = false;
+    $('#chapter').textContent = (levelIndex + 1) + ' / 2';
+    $('#sceneTitle').textContent = level().title;
+    $('#sceneSub').textContent = level().subtitle;
+    $('#objective').innerHTML = level().objective;
+    updateHud();
+    showModal('intro');
+  }
+
+  function newGame() {
+    levelIndex = 0;
+    score = 0;
+    clues = [];
+    setupLevel();
+  }
+
+  function updateHud() {
+    const total = level().targets.length;
+    const count = found.filter(Boolean).length;
+    const remain = Math.max(0, secondsLeft);
+    $('#timer').textContent = String(Math.floor(remain / 60)).padStart(2, '0') + ':' + String(Math.floor(remain % 60)).padStart(2, '0');
+    $('#timer').style.color = remain < 20 ? '#ef8270' : '';
+    $('#score').textContent = String(score).padStart(3, '0');
+    $('#timeFill').style.width = (100 * remain / level().time) + '%';
+    $('#timeFill').style.background = remain < 20 ? '#c76751' : '';
+    $('#progressFill').style.width = (100 * count / total) + '%';
+    $('#progressText').textContent = count + ' / ' + total;
+    $('#targets').innerHTML = level().targets.map((target, i) =>
+      '<div class="target ' + (found[i] ? 'done' : '') + '"><span class="targetIcon">' + (found[i] ? '&#10003;' : target.icon) + '</span><span class="targetName">' + target.name + '</span><span class="targetState">' + (found[i] ? 'FOUND' : 'PENDING') + '</span></div>'
+    ).join('');
+    $('#clues').innerHTML = clues.length ? clues.map(clue => '<div class="clue"><b>' + clue.name + '</b> - ' + clue.clue + '</div>').join('') : 'No evidence yet. The smallest detail can crack a case.';
+    $('#clues').classList.toggle('empty', !clues.length);
+  }
+
+  function notify(message) {
+    $('#toast').textContent = message;
+    $('#toast').classList.remove('hidden');
+    toastSeconds = 2.2;
+  }
+
+  function isBlocked(x, y) {
+    return level().obstacles.some(o => {
+      const nearX = clamp(x, o.x, o.x + o.w);
+      const nearY = clamp(y, o.y, o.y + o.h);
+      return Math.hypot(x - nearX, y - nearY) < player.radius + 2;
+    });
+  }
+
+  function facesTarget(target) {
+    const dx = target.x - player.x;
+    const dy = target.y - player.y;
+    const length = Math.hypot(dx, dy) || 1;
+    const fx = player.facing === 'right' ? 1 : player.facing === 'left' ? -1 : 0;
+    const fy = player.facing === 'down' ? 1 : player.facing === 'up' ? -1 : 0;
+    return length < 62 && (dx / length * fx + dy / length * fy) > 0.2;
+  }
+
+  function beginInvestigation() {
+    if (!running) return;
+    if (investigation) { notify('Stay focused - investigation in progress.'); return; }
+    for (let i = 0; i < level().targets.length; i++) {
+      const target = level().targets[i];
+      if (!found[i] && facesTarget(target)) {
+        investigation = { index: i, progress: 0 };
+        $('#status').innerHTML = 'Examining <b>' + target.name + '</b>... keep your distance.';
+        return;
+      }
+    }
+    notify('Move closer and face a person or object.');
+  }
+
+  function completeInvestigation() {
+    const target = level().targets[investigation.index];
+    found[investigation.index] = true;
+    score += target.points;
+    clues.push(target);
+    investigation = null;
+    notify('CLUE FOUND - +' + target.points + ' points');
+    $('#status').innerHTML = '<b>Evidence recorded.</b> ' + target.clue;
+    updateHud();
+    if (found.every(Boolean)) {
+      running = false;
+      window.setTimeout(() => showModal(levelIndex ? 'won' : 'between'), 650);
+    }
+  }
+
+  function update(dt) {
+    if (!running) return;
+    secondsLeft -= dt;
+    if (secondsLeft <= 0) { secondsLeft = 0; running = false; updateHud(); showModal('lost'); return; }
+
+    let dx = 0;
+    let dy = 0;
+    if (keys.ArrowLeft || keys.KeyA) dx--;
+    if (keys.ArrowRight || keys.KeyD) dx++;
+    if (keys.ArrowUp || keys.KeyW) dy--;
+    if (keys.ArrowDown || keys.KeyS) dy++;
+    if (dx || dy) {
+      const magnitude = Math.hypot(dx, dy);
+      dx /= magnitude; dy /= magnitude;
+      player.facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+      player.walk += dt * 11;
+      const nextX = clamp(player.x + dx * player.speed * dt, 39, WIDTH - 39);
+      const nextY = clamp(player.y + dy * player.speed * dt, 171, HEIGHT - 36);
+      if (!isBlocked(nextX, player.y)) player.x = nextX;
+      if (!isBlocked(player.x, nextY)) player.y = nextY;
+    }
+
+    for (const hazard of hazards) {
+      hazard.x += hazard.speed * hazard.dir * dt;
+      if (hazard.x > hazard.max || hazard.x < hazard.min) {
+        hazard.dir *= -1;
+        hazard.x = clamp(hazard.x, hazard.min, hazard.max);
+      }
+      if (distance(player, hazard) < player.radius + hazard.r) {
+        player.x = 400; player.y = 402; secondsLeft = Math.max(0, secondsLeft - 7); investigation = null;
+        notify('The service cart bumps you! 7 seconds lost.');
+        $('#status').textContent = 'The cart interrupted your search. Watch its route.';
+      }
+    }
+
+    if (investigation) {
+      const target = level().targets[investigation.index];
+      if (distance(player, target) > 78) { investigation = null; notify('Investigation interrupted.'); }
+      else if ((investigation.progress += dt) >= target.duration) completeInvestigation();
+    }
+    if (toastSeconds > 0 && (toastSeconds -= dt) <= 0) $('#toast').classList.add('hidden');
+    updateHud();
+  }
+
+  function roundedRect(x, y, w, h, r, fill, stroke) {
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.5; ctx.stroke(); }
+  }
+
+  function drawCarriage() {
+    const wall = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+    wall.addColorStop(0, '#332e25'); wall.addColorStop(0.4, '#4a4030'); wall.addColorStop(1, '#29241d');
+    ctx.fillStyle = wall; ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    ctx.fillStyle = '#241f19'; ctx.fillRect(0, 0, WIDTH, 161);
+    ctx.fillStyle = '#32291e'; ctx.fillRect(0, 150, WIDTH, 13);
+    ctx.fillStyle = '#806443'; ctx.fillRect(0, 162, WIDTH, 3);
+
+    for (let i = 0; i < 4; i++) {
+      const x = 37 + i * 190;
+      roundedRect(x, 28, 158, 101, 5, '#654c32', '#a2875c');
+      const night = ctx.createLinearGradient(x, 35, x + 144, 122);
+      night.addColorStop(0, '#293442'); night.addColorStop(1, '#111a21');
+      ctx.fillStyle = night; ctx.fillRect(x + 8, 36, 142, 85);
+      ctx.fillStyle = '#dfcb91'; ctx.globalAlpha = 0.5;
+      for (let j = 0; j < 8; j++) ctx.fillRect(x + 14 + (j * 37 + i * 11) % 130, 43 + (j * 23) % 65, 2, 2);
+      ctx.globalAlpha = 1; ctx.fillStyle = '#34312c'; ctx.fillRect(x + 74, 35, 5, 87);
+      ctx.fillStyle = '#8d704a'; ctx.fillRect(x - 2, 126, 162, 6);
+    }
+
+    for (const x of [205, 595]) {
+      ctx.globalAlpha = 0.18; ctx.fillStyle = '#ffc86b'; ctx.beginPath(); ctx.ellipse(x, 145, 42, 25, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+      roundedRect(x - 8, 139, 16, 19, 4, '#cba262', '#e3c687');
+    }
+    ctx.fillStyle = '#55422d'; ctx.fillRect(0, 163, WIDTH, 66);
+    ctx.fillStyle = '#72583a'; ctx.fillRect(0, 225, WIDTH, 4);
+    ctx.fillStyle = '#352a20'; ctx.fillRect(0, 229, WIDTH, 13);
+    const floor = ctx.createLinearGradient(0, 241, 0, HEIGHT);
+    floor.addColorStop(0, '#473a29'); floor.addColorStop(1, '#241f19');
+    ctx.fillStyle = floor; ctx.fillRect(0, 242, WIDTH, HEIGHT - 242);
+    ctx.strokeStyle = '#574733';
+    for (const y of [279, 335, 399, 464]) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(WIDTH, y); ctx.stroke(); }
+    ctx.strokeStyle = '#3a3022';
+    for (let x = -260; x < 1100; x += 122) { ctx.beginPath(); ctx.moveTo(400, 242); ctx.lineTo(x, HEIGHT); ctx.stroke(); }
+    ctx.globalAlpha = 0.28; ctx.fillStyle = '#98764b'; ctx.fillRect(164, 251, 472, 178); ctx.globalAlpha = 1;
+  }
+
+  function drawSeat(o) {
+    if (o.luggage) {
+      roundedRect(o.x, o.y + 7, o.w, o.h - 5, 5, '#4c4030', '#b19159');
+      ctx.strokeStyle = '#b19159'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(o.x + o.w / 2, o.y + 8, 7, Math.PI, 0); ctx.stroke();
+      return;
+    }
+    roundedRect(o.x - 5, o.y + 13, o.w + 10, o.h - 3, 8, '#34251c', '#97744b');
+    roundedRect(o.x, o.y, o.w, o.h, 9, '#654332', '#b28a58');
+    ctx.fillStyle = '#523628'; ctx.fillRect(o.x + 8, o.y + 8, o.w - 16, 5);
+    ctx.strokeStyle = '#8f6845'; ctx.beginPath(); ctx.moveTo(o.x + o.w / 2, o.y + 6); ctx.lineTo(o.x + o.w / 2, o.y + o.h); ctx.stroke();
+  }
+
+  function drawPerson(x, y, porter) {
+    ctx.fillStyle = '#100d0b77'; ctx.beginPath(); ctx.ellipse(x, y + 19, 16, 6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = porter ? '#53382b' : '#293a3b'; ctx.beginPath(); ctx.roundRect(x - 11, y - 1, 22, 27, 5); ctx.fill();
+    ctx.fillStyle = '#ddc7a4'; ctx.beginPath(); ctx.moveTo(x - 3, y); ctx.lineTo(x, y + 9); ctx.lineTo(x + 4, y); ctx.fill();
+    ctx.fillStyle = '#d5ae85'; ctx.beginPath(); ctx.ellipse(x, y - 11, 9, 11, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#35271e'; ctx.beginPath(); ctx.arc(x, y - 15, 9, Math.PI, Math.PI * 2); ctx.fill(); ctx.fillRect(x - 9, y - 15, 18, 4);
+    if (!porter) { ctx.fillStyle = '#d0ae67'; ctx.fillRect(x - 9, y - 20, 18, 3); ctx.fillStyle = '#c8a85f'; ctx.fillRect(x - 2, y + 7, 4, 4); }
+  }
+
+  function drawTarget(target, index) {
+    const selected = facesTarget(target) && !found[index];
+    const active = investigation && investigation.index === index;
+    if (selected || active) {
+      ctx.strokeStyle = '#efd08c'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]); ctx.beginPath();
+      ctx.arc(target.x, target.y, 30 + Math.sin(performance.now() / 180) * 2, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (target.id === 'conductor' || target.id === 'porter') drawPerson(target.x, target.y, target.id === 'porter');
+    else if (target.id === 'case') drawSeat({ x: target.x - 22, y: target.y - 20, w: 44, h: 38, luggage: true });
+    else {
+      ctx.strokeStyle = '#607b9d'; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(target.x - 12, target.y - 7); ctx.quadraticCurveTo(target.x + 12, target.y - 20, target.x + 10, target.y + 7); ctx.stroke();
+      ctx.fillStyle = '#d8c9a8'; ctx.beginPath(); ctx.arc(target.x + 10, target.y + 8, 4, 0, Math.PI * 2); ctx.fill();
+    }
+    if (selected && !active) {
+      roundedRect(target.x - 51, target.y - 57, 102, 18, 4, '#211c15', '#9e8052');
+      ctx.fillStyle = '#f0d49c'; ctx.font = '9px monospace'; ctx.textAlign = 'center'; ctx.fillText('SPACE - INSPECT', target.x, target.y - 44);
+    }
+    if (active) {
+      roundedRect(target.x - 33, target.y - 52, 66, 8, 4, '#211d17', '#aa8a5a');
+      roundedRect(target.x - 31, target.y - 50, 62 * investigation.progress / target.duration, 4, 2, '#e9bd72');
+      ctx.fillStyle = '#f5e7c9'; ctx.font = '10px monospace'; ctx.textAlign = 'center'; ctx.fillText('INVESTIGATING', target.x, target.y - 59);
+    }
+  }
+
+  function drawPlayer() {
+    const x = player.x;
+    const y = player.y + Math.sin(player.walk) * 2;
+    ctx.fillStyle = '#100d0b88'; ctx.beginPath(); ctx.ellipse(x, y + 18, 13, 5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#283842'; ctx.beginPath(); ctx.roundRect(x - 10, y - 1, 20, 23, 5); ctx.fill();
+    ctx.fillStyle = '#c5a36a'; ctx.beginPath(); ctx.moveTo(x - 3, y); ctx.lineTo(x, y + 8); ctx.lineTo(x + 3, y); ctx.fill();
+    ctx.fillStyle = '#d4aa7e'; ctx.beginPath(); ctx.arc(x, y - 10, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#30261d'; ctx.beginPath(); ctx.arc(x, y - 13, 9, Math.PI, Math.PI * 2); ctx.fill(); ctx.fillRect(x - 8, y - 13, 16, 3);
+  }
+
+  function draw() {
+    drawCarriage();
+    for (const obstacle of level().obstacles) drawSeat(obstacle);
+    level().targets.forEach((target, i) => { if (!found[i]) drawTarget(target, i); });
+    for (const hazard of hazards) {
+      ctx.fillStyle = '#100d0b77'; ctx.beginPath(); ctx.ellipse(hazard.x, hazard.y + 11, 22, 7, 0, 0, Math.PI * 2); ctx.fill();
+      roundedRect(hazard.x - 17, hazard.y - 9, 34, 21, 4, '#806044', '#c49b60');
+      roundedRect(hazard.x - 11, hazard.y - 15, 22, 10, 3, '#453626', '#9e8052');
+      ctx.fillStyle = '#dec28b'; ctx.font = '12px serif'; ctx.textAlign = 'center'; ctx.fillText('*', hazard.x, hazard.y + 5);
+    }
+    drawPlayer();
+    if (levelIndex === 1) { ctx.fillStyle = '#b5a180'; ctx.font = '9px monospace'; ctx.textAlign = 'center'; ctx.fillText('SLEEPER CAR - PRIVATE COMPARTMENTS', 400, 455); }
+  }
+
+  function frame(timestamp) {
+    const dt = Math.min(0.035, (timestamp - lastFrame) / 1000 || 0);
+    lastFrame = timestamp;
+    update(dt);
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  window.addEventListener('keydown', event => {
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(event.code)) event.preventDefault();
+    keys[event.code] = true;
+    if (event.code === 'Space' && !event.repeat) beginInvestigation();
+  });
+  window.addEventListener('keyup', event => { keys[event.code] = false; });
+  window.addEventListener('blur', () => { keys = Object.create(null); });
+  $('#restart').addEventListener('click', newGame);
+
+  setupLevel();
+  requestAnimationFrame(timestamp => { lastFrame = timestamp; requestAnimationFrame(frame); });
+})();
