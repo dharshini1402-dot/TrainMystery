@@ -1,31 +1,122 @@
-# Train Mystery
+🚂🔍 G0143 – Train Mystery
+2D Adventure Investigation Game | HTML5 Canvas | JavaScript
+📌 About the Project
 
-A browser-based 2D investigation game. Play as Inspector Vale, search the train, and collect clues before the journey ends.
+Train Mystery is a 2D adventure and investigation game where players take on the role of a detective aboard a moving train. Players must investigate suspicious passengers and objects, collect clues, avoid obstacles, and solve the mystery before time runs out. The game focuses on exploration, clue gathering, collision detection, time management, and investigation-based gameplay across two increasingly challenging levels.
 
-## How to play
+🎮 Game Features
+2D adventure and investigation gameplay.
+Detective-themed train mystery setting.
+Investigate passengers and suspicious objects.
+Interactive clue collection system.
+Investigation progress bar mechanic.
+Player movement and controls.
+Static obstacles and collision detection.
+Dynamic hazards in advanced levels.
+Score and timer tracking system.
+Two playable levels with increasing difficulty.
+Restart functionality.
+Win and lose game states.
+🕹️ Game Levels
+Level 1 – Investigation Training
+Learn the investigation mechanics.
+Explore a simple train carriage layout.
+Investigate passengers and objects.
+Avoid static obstacles such as seats and luggage.
+Level 2 – Mystery Unfolds
+Investigate multiple targets simultaneously.
+Avoid moving hazards such as service carts.
+Complete investigations with greater precision.
+Manage time efficiently while collecting clues.
+🛠️ Technologies Used
+HTML5
+CSS3
+JavaScript
+HTML5 Canvas
+🎮 Controls
+Plain Text
+╔═════════════╦════════════════════╗
+║ Key ║ Action ║
+╠═════════════╬════════════════════╣
+║ W / ↑ ║ Move Up ║
+║ S / ↓ ║ Move Down ║
+║ A / ← ║ Move Left ║
+║ D / → ║ Move Right ║
+║ Space ║ Investigate Target ║
+║ R ║ Restart Game ║
+╚═════════════╩════════════════════╝
+📂 Project Structure
+Plain Text
+╔══════════════════════╗
+║ Train Mystery ║
+╚══════════════════════╝
+ 
+├── index.html
+├── style.css
+├── game.js
+└── README.md
+🚀 How to Run the Game
+Download or clone this repository.
+Open the project folder.
+Open index.html in your web browser.
+Start investigating and solve the mystery.
+🎯 Objective
 
-1. Open index.html in a modern web browser.
-2. Click **Begin investigation**.
-3. Move close to a person or object, face it, and press **Space** to inspect. Stay nearby while the investigation completes.
-4. Find both clues in each carriage before the timer runs out.
+The main objective is to investigate all suspicious passengers and objects aboard the train, gather clues, avoid obstacles and hazards, and successfully solve the mystery before the timer expires.
 
-## Controls
+🏆 Win Condition
 
-- **WASD** or **Arrow keys**: move
-- **Space**: inspect a nearby target
-- **Restart case**: restart from Level 1
+✅ Investigate all required passengers and suspicious objects.
 
-## The case
+✅ Collect all clues in both levels.
 
-- **Level 1 - The First Carriage:** inspect the conductor and the abandoned case.
-- **Level 2 - The Sleeper Car:** question the sleeper porter and find the blue scarf. Watch for the moving service cart; a collision costs 7 seconds.
+✅ Successfully solve the mystery aboard the train.
 
-The Case Notes panel records the evidence you find. Complete both levels to solve the mystery.
+❌ Lose Condition
 
-## Project files
+❌ The timer reaches zero before all investigations are completed.
 
-- index.html - game page and interface
-- style.css - layout and visual styling
-- train.js - game logic, controls, and Canvas graphics
+❌ Failure to collect the required clues before time runs out.
 
-No installation or build step is required.
+📊 Gameplay Elements
+Plain Text
+👤 Detective Character
+🚶 Suspicious Passengers
+💼 Suitcases & Briefcases
+🪑 Train Seats & Obstacles
+🛒 Moving Service Cart Hazards
+🔍 Investigation Progress System
+⭐ Score Tracking
+⏱️ Countdown Timer
+🏆 Victory Screen
+❌ Game Over Screen
+📜 Project Information
+Plain Text
+╔══════════════════════════════╗
+║ PROJECT DETAILS ║
+╠══════════════════════════════╣
+║ Project ID : G0143 ║
+║ Game Name : Train Mystery ║
+║ Category : Adventure ║
+║ Game Type : 2D ║
+║ Difficulty : Medium ║
+╚══════════════════════════════╝
+🌟 Learning Outcomes
+
+This project demonstrates:
+
+Game loop implementation
+Collision detection systems
+Investigation mechanics
+HUD and UI development
+Timer and scoring systems
+State management
+Interactive gameplay design
+Object-oriented JavaScript concepts
+⭐ Thank You
+
+Thank you for visiting Train Mystery!
+
+Step aboard the train, investigate every clue, question every passenger, and uncover the truth hidden within the carriages. Your detective skills will determine whether the mystery is solved before time runs out.
+
+🚂🔍 Happy Investigating!
