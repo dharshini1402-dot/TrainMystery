@@ -68,6 +68,20 @@
                     <div class="progress-track"><span id="progressFill"></span></div>
                 </section>
 
+                <section class="info-card investigation-guide" aria-label="Two-step investigation guide">
+                    <div class="card-heading">INVESTIGATION GUIDE</div>
+                    <div id="stepPeople" class="investigation-step current">
+                        <span class="step-number">1</span>
+                        <div class="step-copy"><strong>Question passengers &amp; crew</strong><p>Move close, face someone, then press Space.</p></div>
+                        <span id="peopleProgress" class="step-progress">0 / 3</span>
+                    </div>
+                    <div id="stepObjects" class="investigation-step locked">
+                        <span class="step-number">2</span>
+                        <div class="step-copy"><strong>Search the objects</strong><p>When everyone is questioned, inspect the evidence.</p></div>
+                        <span id="objectsProgress" class="step-progress">0 / 2</span>
+                    </div>
+                </section>
+
                 <section class="info-card">
                     <div class="card-heading">PEOPLE &amp; OBJECTS</div>
                     <div id="targets" class="target-list"></div>

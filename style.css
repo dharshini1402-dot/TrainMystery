@@ -155,6 +155,24 @@ button { font: inherit; }
 .card-heading { margin-bottom: 12px; }
 #objective { color: #e3d5bc; font: 13px/1.5 Arial, sans-serif; }
 .objective-card .progress-track { margin-top: 14px; }
+.investigation-guide { display: grid; gap: 9px; }
+.investigation-step {
+    display: grid; grid-template-columns: 27px minmax(0,1fr) auto; gap: 9px; align-items: center;
+    padding: 9px; border: 1px solid rgba(193,154,91,.2); border-radius: 8px; background: rgba(22,18,14,.55);
+    transition: border-color .2s ease, background-color .2s ease, opacity .2s ease;
+}
+.investigation-step.current { border-color: rgba(226,185,111,.72); background: rgba(194,154,87,.1); }
+.investigation-step.complete { border-color: rgba(129,166,126,.48); background: rgba(98,132,95,.08); }
+.investigation-step.locked { opacity: .55; }
+.step-number {
+    display: grid; place-items: center; width: 25px; height: 25px; border: 1px solid #8f7449; border-radius: 50%;
+    color: #e7c783; font: 700 12px Arial, sans-serif;
+}
+.investigation-step.complete .step-number { border-color: #91b087; color: #b8d0a7; }
+.step-copy { display: grid; gap: 4px; }
+.step-copy strong { color: #e8d5b2; font: 700 11px Arial, sans-serif; }
+.step-copy p { margin: 0; color: #a99778; font: 11px/1.35 Arial, sans-serif; }
+.step-progress { color: #c4a56f; font: 700 10px Arial, sans-serif; white-space: nowrap; }
 .target-list { display: grid; gap: 7px; }
 .target {
     display: grid; grid-template-columns: 26px minmax(0,1fr) auto; gap: 8px; align-items: center;
