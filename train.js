@@ -9,12 +9,14 @@
 
   const levels = [
     {
-      title: 'The First Carriage', subtitle: 'NORTHBOUND - 9:17 PM', time: 120,
-      objective: 'Inspect the <strong>conductor</strong> and search the <strong>abandoned case</strong>.',
-      intro: 'The 9:17 is bound for London through a hard night storm. A nervous conductor and a case left beneath the seats have caught your eye. Inspect both before time runs out.',
+      title: 'The First Carriage', subtitle: 'NORTHBOUND - 9:17 PM', time: 150,
+      objective: 'Inspect the <strong>conductor</strong>, search the <strong>abandoned case</strong>, question the <strong>sleepy passenger</strong>, and examine the <strong>torn ticket</strong>.',
+      intro: 'The 9:17 is bound for London through a hard night storm. A nervous conductor, an abandoned case, a sleepy passenger and a torn ticket have caught your eye. Inspect all four before time runs out.',
       targets: [
         { id: 'conductor', name: 'The Conductor', icon: 'C', x: 112, y: 266, duration: 2.1, points: 120, clue: 'A brass button is missing from his coat. He last saw it beside the luggage rack.' },
-        { id: 'case', name: 'The Abandoned Case', icon: 'B', x: 681, y: 371, duration: 2.6, points: 150, clue: 'Inside: a torn ticket to York and a note reading: platform 4 - alone.' }
+        { id: 'case', name: 'The Abandoned Case', icon: 'B', x: 681, y: 371, duration: 2.6, points: 150, clue: 'Inside: a torn ticket to York and a note reading: platform 4 - alone.' },
+        { id: 'passenger', name: 'The Sleepy Passenger', icon: 'P', x: 684, y: 266, duration: 2.3, points: 110, clue: 'He heard someone ask the porter for a brass service key before York.' },
+        { id: 'ticket', name: 'The Torn Ticket Stub', icon: 'T', x: 185, y: 365, duration: 1.8, points: 90, clue: 'The stub is stamped for sleeper compartment 14, but the ink is still wet.' }
       ],
       obstacles: [
         { x: 248, y: 265, w: 112, h: 49 }, { x: 440, y: 265, w: 112, h: 49 },
@@ -23,12 +25,14 @@
       ], hazards: []
     },
     {
-      title: 'The Sleeper Car', subtitle: 'AFTER YORK - 10:03 PM', time: 105,
-      objective: 'Question the <strong>sleeper porter</strong> and find the <strong>blue scarf</strong>. Watch the service cart.',
-      intro: 'New evidence points to a figure who slipped through the sleeper car. The porter and a blue scarf near the far door may tell you who they are. The service cart is on the move - watch its route.',
+      title: 'The Sleeper Car', subtitle: 'AFTER YORK - 10:03 PM', time: 145,
+      objective: 'Question the <strong>sleeper porter</strong> and <strong>dining-car waiter</strong>, then find the <strong>blue scarf</strong> and inspect the <strong>brass service key</strong>. Watch the service cart.',
+      intro: 'New evidence points to a figure who slipped through the sleeper car. The porter, a dining-car waiter, a blue scarf and a brass service key may reveal who reached the engine. The service cart is on the move - watch its route.',
       targets: [
         { id: 'porter', name: 'The Sleeper Porter', icon: 'P', x: 107, y: 260, duration: 2.7, points: 180, clue: 'The porter saw someone in a blue scarf leave the sleeper car just after York.' },
-        { id: 'scarf', name: 'The Blue Scarf', icon: 'S', x: 689, y: 230, duration: 2.8, points: 190, clue: 'A blue scarf snagged on the latch carries a fresh smear of coal dust.' }
+        { id: 'scarf', name: 'The Blue Scarf', icon: 'S', x: 689, y: 230, duration: 2.8, points: 190, clue: 'A blue scarf snagged on the latch carries a fresh smear of coal dust.' },
+        { id: 'waiter', name: 'The Dining-Car Waiter', icon: 'W', x: 684, y: 368, duration: 2.4, points: 160, clue: 'A passenger with coal dust on one cuff asked for the service key at York.' },
+        { id: 'key', name: 'The Brass Service Key', icon: 'K', x: 185, y: 368, duration: 2.0, points: 140, clue: 'The key fits the engine-side service door. A dark thread is caught in its teeth.' }
       ],
       obstacles: [
         { x: 222, y: 252, w: 105, h: 54 }, { x: 362, y: 252, w: 105, h: 54 },
@@ -37,6 +41,8 @@
       ], hazards: [{ x: 390, y: 197, r: 18, speed: 64, dir: 1, min: 345, max: 465 }]
     }
   ];
+
+  const totalClues = levels.reduce((total, chapter) => total + chapter.targets.length, 0);
 
   let levelIndex = 0;
   let score = 0;
@@ -61,9 +67,9 @@
   function showModal(type) {
     const settings = {
       intro: ['A CASE FOR INSPECTOR VALE', levelIndex ? 'A clue in the sleeper car' : 'Murder on the 9:17', level().intro, levelIndex ? 'Continue the case' : 'Begin investigation', 'I'],
-      between: ['NEW EVIDENCE - CASE FILE 01', 'The trail leads on', 'Both clues fit together. Someone boarded at York, and the missing button matches thread caught on the sleeper door. A figure in a blue scarf may be our suspect.', 'Board the sleeper car', 'E'],
+      between: ['NEW EVIDENCE - CASE FILE 01', 'The trail leads on', 'All four clues point to York. The missing button matches thread caught on the sleeper door. A service-key request places the suspect near the engine. A figure in a blue scarf may be our suspect.', 'Board the sleeper car', 'E'],
       won: ['CASE CLOSED - LONDON, 10:21 PM', 'The mystery is solved', 'The blue scarf belongs to a passenger with fresh coal dust on their sleeve - the only person who could have reached the engine between York and London. Your investigation brings the culprit to justice. Final score: ' + score + ' points.', 'Play again', 'W'],
-      lost: ['THE TRAIN REACHES LONDON', 'The trail has gone cold', 'The train pulls into the station before you can finish. You gathered ' + clues.length + ' of 4 clues and earned ' + score + ' points.', 'Try again', 'T']
+      lost: ['THE TRAIN REACHES LONDON', 'The trail has gone cold', 'The train pulls into the station before you can finish. You gathered ' + clues.length + ' of ' + totalClues + ' clues and earned ' + score + ' points.', 'Try again', 'T']
     }[type];
     $('#overlay').classList.remove('hidden');
     $('#eyebrow').textContent = settings[0];
@@ -302,13 +308,25 @@
     ctx.strokeStyle = '#8f6845'; ctx.beginPath(); ctx.moveTo(o.x + o.w / 2, o.y + 6); ctx.lineTo(o.x + o.w / 2, o.y + o.h); ctx.stroke();
   }
 
-  function drawPerson(x, y, porter) {
+  function drawPerson(x, y, role) {
+    const coats = { conductor: '#293a3b', porter: '#53382b', passenger: '#5a4c55', waiter: '#3e5443' };
     ctx.fillStyle = '#100d0b77'; ctx.beginPath(); ctx.ellipse(x, y + 19, 16, 6, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = porter ? '#53382b' : '#293a3b'; ctx.beginPath(); ctx.roundRect(x - 11, y - 1, 22, 27, 5); ctx.fill();
+    ctx.fillStyle = coats[role] || coats.conductor; ctx.beginPath(); ctx.roundRect(x - 11, y - 1, 22, 27, 5); ctx.fill();
     ctx.fillStyle = '#ddc7a4'; ctx.beginPath(); ctx.moveTo(x - 3, y); ctx.lineTo(x, y + 9); ctx.lineTo(x + 4, y); ctx.fill();
     ctx.fillStyle = '#d5ae85'; ctx.beginPath(); ctx.ellipse(x, y - 11, 9, 11, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#35271e'; ctx.beginPath(); ctx.arc(x, y - 15, 9, Math.PI, Math.PI * 2); ctx.fill(); ctx.fillRect(x - 9, y - 15, 18, 4);
-    if (!porter) { ctx.fillStyle = '#d0ae67'; ctx.fillRect(x - 9, y - 20, 18, 3); ctx.fillStyle = '#c8a85f'; ctx.fillRect(x - 2, y + 7, 4, 4); }
+    ctx.fillStyle = role === 'passenger' ? '#4a3934' : '#35271e';
+    ctx.beginPath(); ctx.arc(x, y - 15, 9, Math.PI, Math.PI * 2); ctx.fill(); ctx.fillRect(x - 9, y - 15, 18, 4);
+    if (role === 'passenger') {
+      ctx.fillStyle = '#a76555'; ctx.fillRect(x - 8, y + 2, 16, 4);
+      ctx.fillStyle = '#d2b77c'; ctx.fillRect(x - 2, y + 8, 4, 4);
+    } else {
+      ctx.fillStyle = role === 'waiter' ? '#d9d0b7' : '#d0ae67'; ctx.fillRect(x - 9, y - 20, 18, 3);
+      ctx.fillStyle = role === 'waiter' ? '#d9d0b7' : '#c8a85f'; ctx.fillRect(x - 2, y + 7, 4, 4);
+    }
+    if (role === 'waiter') {
+      ctx.fillStyle = '#e1d7c2'; ctx.fillRect(x - 5, y + 3, 10, 13);
+      ctx.fillStyle = '#806044'; ctx.fillRect(x - 1, y + 4, 2, 10);
+    }
   }
 
   function drawTarget(target, index) {
@@ -318,9 +336,47 @@
       ctx.strokeStyle = '#efd08c'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]); ctx.beginPath();
       ctx.arc(target.x, target.y, 30 + Math.sin(performance.now() / 180) * 2, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
     }
-    if (target.id === 'conductor' || target.id === 'porter') drawPerson(target.x, target.y, target.id === 'porter');
-    else if (target.id === 'case') drawSeat({ x: target.x - 22, y: target.y - 20, w: 44, h: 38, luggage: true });
-    else {
+    if (target.id === 'conductor' || target.id === 'porter' || target.id === 'passenger' || target.id === 'waiter') {
+      drawPerson(target.x, target.y, target.id);
+    } else if (target.id === 'case') {
+      drawSeat({ x: target.x - 22, y: target.y - 20, w: 44, h: 38, luggage: true });
+    } else if (target.id === 'ticket') {
+      ctx.save();
+      ctx.translate(target.x, target.y);
+      ctx.rotate(-0.12);
+      roundedRect(-17, -11, 34, 22, 3, '#d8c394', '#f4e6c4');
+      ctx.setLineDash([2, 2]);
+      ctx.strokeStyle = '#9c7547';
+      ctx.strokeRect(-13, -7, 26, 14);
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#755736';
+      ctx.font = '700 6px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('YORK', 0, -1);
+      ctx.fillText('14', 0, 6);
+      ctx.restore();
+    } else if (target.id === 'key') {
+      ctx.save();
+      ctx.translate(target.x, target.y);
+      ctx.rotate(-0.18);
+      ctx.strokeStyle = '#d2ae68';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(-8, 0, 7, 0, Math.PI * 2);
+      ctx.moveTo(-1, 0);
+      ctx.lineTo(18, 0);
+      ctx.moveTo(10, 0);
+      ctx.lineTo(10, 6);
+      ctx.moveTo(16, 0);
+      ctx.lineTo(16, 5);
+      ctx.stroke();
+      ctx.fillStyle = '#e2c37f';
+      ctx.font = '700 7px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('14', 24, 3);
+      ctx.restore();
+    } else if (target.id === 'scarf') {
       ctx.strokeStyle = '#607b9d'; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(target.x - 12, target.y - 7); ctx.quadraticCurveTo(target.x + 12, target.y - 20, target.x + 10, target.y + 7); ctx.stroke();
       ctx.fillStyle = '#d8c9a8'; ctx.beginPath(); ctx.arc(target.x + 10, target.y + 8, 4, 0, Math.PI * 2); ctx.fill();
     }
