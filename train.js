@@ -50,6 +50,9 @@
   let hazards = [];
   let keys = Object.create(null);
   let player = { x: 400, y: 402, radius: 12, speed: 178, facing: 'up', walk: 0 };
+  let clueEffect = null;
+  let notesPulseTimeout = 0;
+  let notesPulseToken = 0;
 
   const level = () => levels[levelIndex];
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -84,6 +87,7 @@
     found = level().targets.map(() => false);
     hazards = level().hazards.map(h => ({ ...h }));
     investigation = null;
+    clueEffect = null;
     running = false;
     $('#chapter').textContent = (levelIndex + 1) + ' / 2';
     $('#sceneTitle').textContent = level().title;
@@ -124,6 +128,33 @@
     toastSeconds = 2.2;
   }
 
+  function pulseCaseNotes() {
+    const notes = $('#clues');
+    const token = ++notesPulseToken;
+    window.clearTimeout(notesPulseTimeout);
+    notes.style.transition = 'background-color 240ms ease, border-color 240ms ease, box-shadow 240ms ease';
+    notes.style.border = '1px solid rgba(188,151,87,0.65)';
+    notes.style.borderRadius = '7px';
+    notes.style.padding = '8px';
+    notes.style.backgroundColor = 'rgba(194,154,87,0.08)';
+    notes.style.boxShadow = '0 0 12px rgba(194,154,87,0.12)';
+
+    notesPulseTimeout = window.setTimeout(() => {
+      if (token !== notesPulseToken) return;
+      notes.style.backgroundColor = 'transparent';
+      notes.style.borderColor = 'transparent';
+      notes.style.boxShadow = '0 0 0 rgba(194,154,87,0)';
+      notesPulseTimeout = window.setTimeout(() => {
+        if (token !== notesPulseToken) return;
+        notes.style.transition = '';
+        notes.style.border = '';
+        notes.style.borderRadius = '';
+        notes.style.padding = '';
+        notesPulseTimeout = 0;
+      }, 260);
+    }, 850);
+  }
+
   function isBlocked(x, y) {
     return level().obstacles.some(o => {
       const nearX = clamp(x, o.x, o.x + o.w);
@@ -161,9 +192,11 @@
     score += target.points;
     clues.push(target);
     investigation = null;
-    notify('CLUE FOUND - +' + target.points + ' points');
+    clueEffect = { x: target.x, y: target.y, points: target.points, startedAt: performance.now() };
+    notify('EVIDENCE RECORDED - +' + target.points + ' points');
     $('#status').innerHTML = '<b>Evidence recorded.</b> ' + target.clue;
     updateHud();
+    pulseCaseNotes();
     if (found.every(Boolean)) {
       running = false;
       window.setTimeout(() => showModal(levelIndex ? 'won' : 'between'), 650);
@@ -312,6 +345,76 @@
     ctx.fillStyle = '#30261d'; ctx.beginPath(); ctx.arc(x, y - 13, 9, Math.PI, Math.PI * 2); ctx.fill(); ctx.fillRect(x - 8, y - 13, 16, 3);
   }
 
+  function drawClueEffect() {
+    if (!clueEffect) return;
+
+    const elapsed = performance.now() - clueEffect.startedAt;
+    const duration = 1900;
+    if (elapsed >= duration) {
+      clueEffect = null;
+      return;
+    }
+
+    const progress = elapsed / duration;
+    const fade = 1 - progress;
+    const x = clueEffect.x;
+    const y = clueEffect.y;
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const glow = ctx.createRadialGradient(x, y, 0, x, y, 72);
+    glow.addColorStop(0, 'rgba(255,224,145,' + (0.22 * fade) + ')');
+    glow.addColorStop(0.45, 'rgba(231,170,68,' + (0.12 * fade) + ')');
+    glow.addColorStop(1, 'rgba(231,170,68,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(x - 74, y - 74, 148, 148);
+
+    ctx.beginPath();
+    ctx.arc(x, y, 20 + progress * 32, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(238,202,133,' + (0.65 * fade) + ')';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    const sparkAngles = [-2.4, -0.5, 0.9, 2.7];
+    sparkAngles.forEach((angle, index) => {
+      const drift = elapsed / 1000;
+      const radius = 20 + drift * 9;
+      const sparkX = x + Math.cos(angle) * radius;
+      const sparkY = y + Math.sin(angle) * radius - drift * 7;
+      const size = index % 2 ? 2 : 2.6;
+      ctx.globalAlpha = fade * (0.7 + 0.15 * Math.sin(elapsed / 110 + index));
+      ctx.fillStyle = '#f1d99f';
+      ctx.beginPath();
+      ctx.moveTo(sparkX, sparkY - size);
+      ctx.lineTo(sparkX + size * 0.35, sparkY - size * 0.35);
+      ctx.lineTo(sparkX + size, sparkY);
+      ctx.lineTo(sparkX + size * 0.35, sparkY + size * 0.35);
+      ctx.lineTo(sparkX, sparkY + size);
+      ctx.lineTo(sparkX - size * 0.35, sparkY + size * 0.35);
+      ctx.lineTo(sparkX - size, sparkY);
+      ctx.lineTo(sparkX - size * 0.35, sparkY - size * 0.35);
+      ctx.closePath();
+      ctx.fill();
+    });
+    ctx.restore();
+
+    const labelFade = clamp(1 - elapsed / 1250, 0, 1);
+    if (labelFade > 0) {
+      ctx.save();
+      ctx.globalAlpha = labelFade;
+      const floatY = Math.sin(elapsed / 175) * 2;
+      roundedRect(x - 68, y - 79 - floatY, 136, 36, 7, 'rgba(25,19,13,0.92)', 'rgba(238,194,112,0.82)');
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#e6c784';
+      ctx.font = '700 9px Arial';
+      ctx.fillText('CLUE FOUND', x, y - 64 - floatY);
+      ctx.fillStyle = '#fff3d7';
+      ctx.font = '700 12px Arial';
+      ctx.fillText('+' + clueEffect.points + ' POINTS', x, y - 49 - floatY);
+      ctx.restore();
+    }
+  }
+
   function draw() {
     drawCarriage();
     for (const obstacle of level().obstacles) drawSeat(obstacle);
@@ -323,6 +426,7 @@
       ctx.fillStyle = '#dec28b'; ctx.font = '12px serif'; ctx.textAlign = 'center'; ctx.fillText('*', hazard.x, hazard.y + 5);
     }
     drawPlayer();
+    drawClueEffect();
     if (levelIndex === 1) { ctx.fillStyle = '#b5a180'; ctx.font = '9px monospace'; ctx.textAlign = 'center'; ctx.fillText('SLEEPER CAR - PRIVATE COMPARTMENTS', 400, 455); }
   }
 
