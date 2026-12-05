@@ -716,7 +716,31 @@
   });
   window.addEventListener('keyup', event => { keys[event.code] = false; });
   window.addEventListener('blur', () => { keys = Object.create(null); });
+  document.querySelectorAll('[data-move-key]').forEach(button => {
+    const code = button.dataset.moveKey;
+    button.addEventListener('pointerdown', event => {
+      event.preventDefault();
+      if (!running) return;
+      button.setPointerCapture(event.pointerId);
+      keys[code] = true;
+    });
+    const releaseMovement = event => {
+      event.preventDefault();
+      keys[code] = false;
+    };
+    button.addEventListener('pointerup', releaseMovement);
+    button.addEventListener('pointercancel', releaseMovement);
+    button.addEventListener('lostpointercapture', releaseMovement);
+  });
+  document.querySelectorAll('[data-touch-action]').forEach(button => {
+    button.addEventListener('pointerdown', event => {
+      event.preventDefault();
+      if (button.dataset.touchAction === 'investigate') beginInvestigation();
+      if (button.dataset.touchAction === 'pause') togglePause();
+    });
+  });
   $('#restart').addEventListener('click', newGame);
+
 
   setupLevel();
   requestAnimationFrame(timestamp => { lastFrame = timestamp; requestAnimationFrame(frame); });
