@@ -65,6 +65,8 @@
 
   let levelIndex = 0;
   let score = 0;
+  let bestScore = 0;
+  try { bestScore = Math.max(0, Number(window.localStorage.getItem('trainMysteryBestScore')) || 0); } catch { bestScore = 0; }
   let levelScoreStart = 0;
   let levelClueStart = 0;
   let secondsLeft = 120;
@@ -177,6 +179,11 @@
     $('#timer').textContent = Math.ceil(remain) + 's';
     $('#timer').style.color = remain < 20 ? '#ef8270' : '';
     $('#score').textContent = String(score);
+    if (score > bestScore) {
+      bestScore = score;
+      try { window.localStorage.setItem('trainMysteryBestScore', String(bestScore)); } catch {}
+    }
+    $('#bestScore').textContent = String(bestScore);
     if (levelIndex === 0) {
       const nextTarget = level().targets.find((target, i) => !found[i] && target.kind === (peopleComplete ? 'object' : 'person'));
       $('#objective').textContent = nextTarget ? 'Investigate ' + nextTarget.name : 'Investigation complete';
@@ -325,10 +332,12 @@
       dx /= magnitude; dy /= magnitude;
       player.facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
       player.walk += dt * 11;
+      let bumpedObstacle = false;
       const nextX = clamp(player.x + dx * player.speed * dt, 39, WIDTH - 39);
       const nextY = clamp(player.y + dy * player.speed * dt, 171, HEIGHT - 36);
-      if (!isBlocked(nextX, player.y)) player.x = nextX;
-      if (!isBlocked(player.x, nextY)) player.y = nextY;
+      if (!isBlocked(nextX, player.y)) player.x = nextX; else bumpedObstacle = true;
+      if (!isBlocked(player.x, nextY)) player.y = nextY; else bumpedObstacle = true;
+      if (bumpedObstacle && toastSeconds <= 0) notify('A seat or bag blocks the aisle. Move around it.');
     }
 
     for (const hazard of hazards) {
