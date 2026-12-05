@@ -65,6 +65,8 @@
 
   let levelIndex = 0;
   let score = 0;
+  let levelScoreStart = 0;
+  let levelClueStart = 0;
   let secondsLeft = 120;
   let lowTimeWarned = false;
   let running = false;
@@ -90,7 +92,7 @@
       intro: ['A CASE FOR INSPECTOR VALE', levelIndex ? 'A clue in the sleeper car' : 'Murder on the 9:17', level().intro, levelIndex ? 'Continue the case' : 'Begin investigation', 'I'],
       between: ['NEW EVIDENCE - CASE FILE 01', 'The trail leads on', 'The first carriage witnesses place the abandoned case and its compartment 14 ticket on the route to York. Their accounts lead to the sleeper car and the service key.', 'Board the sleeper car', 'E'],
       won: ['CASE CLOSED - LONDON, 10:21 PM', 'The culprit is identified', 'Only one person was responsible: ' + culpritTarget.name + '. The blue scarf, coal dust and thread caught in the service key connect this passenger to the engine door. Final score: ' + score + ' points.', 'Play again', 'W'],
-      lost: ['THE TRAIN REACHES LONDON', 'The trail has gone cold', 'The train pulls into the station before you can finish. You gathered ' + clues.length + ' of ' + totalClues + ' clues and earned ' + score + ' points.', 'Try again', 'T']
+      lost: ['THE TRAIN REACHES LONDON', levelIndex ? 'The sleeper-car trail has gone cold' : 'The trail has gone cold', 'The train pulls into the station before you can finish. You gathered ' + clues.length + ' of ' + totalClues + ' clues and earned ' + score + ' points.', levelIndex ? 'Retry Level 2' : 'Try again', 'T']
     }[type];
     $('#overlay').classList.remove('hidden');
     $('#eyebrow').textContent = settings[0];
@@ -100,7 +102,14 @@
     $('#seal').textContent = settings[4];
     $('#modalAction').onclick = () => {
       if (type === 'between') { levelIndex = 1; setupLevel(); return; }
-      if (type === 'won' || type === 'lost') { newGame(); return; }
+      if (type === 'lost') {
+        if (levelIndex === 0) { newGame(); return; }
+        score = levelScoreStart;
+        clues = clues.slice(0, levelClueStart);
+        setupLevel();
+        return;
+      }
+      if (type === 'won') { newGame(); return; }
       $('#overlay').classList.add('hidden');
       running = true;
       lastFrame = performance.now();
@@ -112,6 +121,8 @@
 
   function setupLevel() {
     player = { x: WIDTH / 2, y: 402, radius: 13, speed: 205, facing: 'up', walk: 0 };
+    levelScoreStart = score;
+    levelClueStart = clues.length;
     secondsLeft = level().time;
     found = level().targets.map(() => false);
     hazards = level().hazards.map(h => ({ ...h }));
