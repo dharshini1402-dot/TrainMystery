@@ -91,7 +91,7 @@
 
   function showModal(type) {
     const settings = {
-      intro: ['A CASE FOR INSPECTOR VALE', levelIndex ? 'A clue in the sleeper car' : 'Murder on the 9:17', level().intro, levelIndex ? 'Continue the case' : 'Start Game', 'I'],
+      intro: ['A CASE FOR INSPECTOR VALE', levelIndex ? 'A clue in the sleeper car' : 'Murder on the 9:17', level().intro + ' Click the button or press Enter to continue.', levelIndex ? 'Continue the case' : 'Start Game', 'I'],
       between: ['NEW EVIDENCE - CASE FILE 01', 'The trail leads on', 'The first carriage witnesses place the abandoned case and its compartment 14 ticket on the route to York. Their accounts lead to the sleeper car and the service key.', 'Board the sleeper car', 'E'],
       won: ['CASE CLOSED - LONDON, 10:21 PM', 'The culprit is identified', 'Only one person was responsible: ' + culpritTarget.name + '. The blue scarf, coal dust and thread caught in the service key connect this passenger to the engine door. Final score: ' + score + ' points.', 'Play again', 'W'],
       lost: ['THE TRAIN REACHES LONDON', levelIndex ? 'The sleeper-car trail has gone cold' : 'The trail has gone cold', 'The train pulls into the station before you can finish. You gathered ' + clues.length + ' of ' + totalClues + ' clues and earned ' + score + ' points.', levelIndex ? 'Retry Level 2' : 'Try again', 'T']
