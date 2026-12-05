@@ -740,6 +740,9 @@
   });
   window.addEventListener('keyup', event => { keys[event.code] = false; });
   window.addEventListener('blur', () => { keys = Object.create(null); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && running) togglePause();
+  });
   document.querySelectorAll('[data-move-key]').forEach(button => {
     const code = button.dataset.moveKey;
     button.addEventListener('pointerdown', event => {
