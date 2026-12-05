@@ -9,40 +9,50 @@
 
   const levels = [
     {
-      title: 'The First Carriage', subtitle: 'NORTHBOUND - 9:17 PM', time: 150,
-      objective: 'Inspect the <strong>conductor</strong>, search the <strong>abandoned case</strong>, question the <strong>sleepy passenger</strong>, and examine the <strong>torn ticket</strong>.',
-      intro: 'The 9:17 is bound for London through a hard night storm. A nervous conductor, an abandoned case, a sleepy passenger and a torn ticket have caught your eye. Inspect all four before time runs out.',
+      title: 'The First Carriage', subtitle: 'NORTHBOUND - 9:17 PM', time: 165,
+      objective: 'Step 1: question the <strong>conductor</strong> and three passengers. Step 2: search the <strong>abandoned case</strong> and <strong>torn ticket</strong>.',
+      intro: 'The 9:17 is bound for London through a hard night storm. Question the conductor and all three passengers first, then inspect the case and ticket. The carriage furniture is fixed in place.',
       targets: [
-        { id: 'conductor', name: 'The Conductor', icon: 'C', x: 112, y: 266, duration: 2.1, points: 120, clue: 'A brass button is missing from his coat. He last saw it beside the luggage rack.' },
-        { id: 'case', name: 'The Abandoned Case', icon: 'B', x: 681, y: 371, duration: 2.6, points: 150, clue: 'Inside: a torn ticket to York and a note reading: platform 4 - alone.' },
-        { id: 'passenger', name: 'The Sleepy Passenger', icon: 'P', x: 684, y: 266, duration: 2.3, points: 110, clue: 'He heard someone ask the porter for a brass service key before York.' },
-        { id: 'ticket', name: 'The Torn Ticket Stub', icon: 'T', x: 185, y: 365, duration: 1.8, points: 90, clue: 'The stub is stamped for sleeper compartment 14, but the ink is still wet.' }
+        { id: 'conductor', kind: 'person', appearance: 'conductor', name: 'The Conductor', icon: 'C', x: 112, y: 266, duration: 2.1, points: 120, clue: 'A brass button is missing from his coat. He last saw it beside the luggage rack.' },
+        { id: 'passenger', kind: 'person', appearance: 'passenger', name: 'The Sleepy Passenger', icon: 'P', x: 684, y: 266, duration: 2.3, points: 110, clue: 'He heard someone ask the porter for a brass service key before York.' },
+        { id: 'traveler', kind: 'person', appearance: 'traveler', name: 'The Window-Seat Traveler', icon: 'T', x: 312, y: 205, duration: 2.2, points: 115, clue: 'She recalls a passenger in a blue scarf hurrying toward the sleeper car after York.' },
+        { id: 'musician', kind: 'person', appearance: 'musician', name: 'The Traveling Musician', icon: 'M', x: 500, y: 418, duration: 2.2, points: 115, clue: 'He heard someone ask for the brass service key but never saw who carried it.' },
+        { id: 'case', kind: 'object', name: 'The Abandoned Case', icon: 'B', x: 681, y: 371, duration: 2.6, points: 150, clue: 'Inside: a torn ticket to York and a note reading: platform 4 - alone.' },
+        { id: 'ticket', kind: 'object', name: 'The Torn Ticket Stub', icon: 'T', x: 185, y: 365, duration: 1.8, points: 90, clue: 'The stub is stamped for sleeper compartment 14, but the ink is still wet.' }
       ],
       obstacles: [
         { x: 248, y: 265, w: 112, h: 49 }, { x: 440, y: 265, w: 112, h: 49 },
         { x: 248, y: 329, w: 112, h: 49 }, { x: 440, y: 329, w: 112, h: 49 },
-        { x: 124, y: 359, w: 42, h: 32, luggage: true }
+        { x: 124, y: 359, w: 42, h: 32, luggage: true },
+        { x: 78, y: 309, w: 64, h: 42 }, { x: 620, y: 294, w: 74, h: 42 },
+        { x: 610, y: 411, w: 44, h: 30, luggage: true }
       ], hazards: []
     },
     {
-      title: 'The Sleeper Car', subtitle: 'AFTER YORK - 10:03 PM', time: 145,
-      objective: 'Question the <strong>sleeper porter</strong> and <strong>dining-car waiter</strong>, then find the <strong>blue scarf</strong> and inspect the <strong>brass service key</strong>. Watch the service cart.',
-      intro: 'New evidence points to a figure who slipped through the sleeper car. The porter, a dining-car waiter, a blue scarf and a brass service key may reveal who reached the engine. The service cart is on the move - watch its route.',
+      title: 'The Sleeper Car', subtitle: 'AFTER YORK - 10:03 PM', time: 175,
+      objective: 'Step 1: question every passenger and crew member. Step 2: inspect the <strong>blue scarf</strong> and <strong>brass service key</strong>. Watch the service cart.',
+      intro: 'Several passengers and crew members are aboard, but only one person is the culprit. Question everyone before searching the scarf and service key. Fixed seats and luggage narrow the aisles while the service cart moves.',
       targets: [
-        { id: 'porter', name: 'The Sleeper Porter', icon: 'P', x: 107, y: 260, duration: 2.7, points: 180, clue: 'The porter saw someone in a blue scarf leave the sleeper car just after York.' },
-        { id: 'scarf', name: 'The Blue Scarf', icon: 'S', x: 689, y: 230, duration: 2.8, points: 190, clue: 'A blue scarf snagged on the latch carries a fresh smear of coal dust.' },
-        { id: 'waiter', name: 'The Dining-Car Waiter', icon: 'W', x: 684, y: 368, duration: 2.4, points: 160, clue: 'A passenger with coal dust on one cuff asked for the service key at York.' },
-        { id: 'key', name: 'The Brass Service Key', icon: 'K', x: 185, y: 368, duration: 2.0, points: 140, clue: 'The key fits the engine-side service door. A dark thread is caught in its teeth.' }
+        { id: 'porter', kind: 'person', appearance: 'porter', name: 'The Sleeper Porter', icon: 'P', x: 107, y: 260, duration: 2.7, points: 180, clue: 'The porter saw a reserved passenger in a blue scarf leave the sleeper car just after York.' },
+        { id: 'waiter', kind: 'person', appearance: 'waiter', name: 'The Dining-Car Waiter', icon: 'W', x: 684, y: 368, duration: 2.4, points: 160, clue: 'A passenger with coal dust on one cuff asked for the service key at York.' },
+        { id: 'professor', kind: 'person', appearance: 'professor', name: 'The Retired Professor', icon: 'D', x: 300, y: 205, duration: 2.2, points: 130, clue: 'He saw the reserved passenger hurry from compartment 14 toward the engine.' },
+        { id: 'widow', kind: 'person', appearance: 'widow', name: 'The Traveling Widow', icon: 'V', x: 500, y: 420, duration: 2.3, points: 145, clue: 'She noticed a dark thread missing from a passenger’s coat beside the engine door.' },
+        { id: 'reservedPassenger', kind: 'person', appearance: 'culprit', culprit: true, name: 'The Reserved Passenger', icon: 'R', x: 700, y: 438, duration: 2.8, points: 210, clue: 'A dark thread is missing from this passenger’s torn cuff. Coal dust marks the fabric.' },
+        { id: 'scarf', kind: 'object', name: 'The Blue Scarf', icon: 'S', x: 689, y: 230, duration: 2.8, points: 190, clue: 'The blue wool on the sleeper latch carries fresh coal dust, matching the reserved passenger’s scarf.' },
+        { id: 'key', kind: 'object', name: 'The Brass Service Key', icon: 'K', x: 185, y: 368, duration: 2.0, points: 140, clue: 'A dark thread from the reserved passenger’s torn cuff is caught in the key teeth.' }
       ],
       obstacles: [
         { x: 222, y: 252, w: 105, h: 54 }, { x: 362, y: 252, w: 105, h: 54 },
         { x: 502, y: 252, w: 105, h: 54 }, { x: 222, y: 330, w: 105, h: 54 },
-        { x: 502, y: 330, w: 105, h: 54 }, { x: 365, y: 344, w: 56, h: 36, luggage: true }
+        { x: 502, y: 330, w: 105, h: 54 }, { x: 365, y: 344, w: 56, h: 36, luggage: true },
+        { x: 78, y: 307, w: 68, h: 42 }, { x: 625, y: 285, w: 74, h: 44 },
+        { x: 616, y: 411, w: 46, h: 32, luggage: true }, { x: 432, y: 410, w: 40, h: 30, luggage: true }
       ], hazards: [{ x: 390, y: 197, r: 18, speed: 64, dir: 1, min: 345, max: 465 }]
     }
   ];
 
   const totalClues = levels.reduce((total, chapter) => total + chapter.targets.length, 0);
+  const culpritTarget = levels.flatMap(chapter => chapter.targets).find(target => target.culprit);
 
   let levelIndex = 0;
   let score = 0;
@@ -67,8 +77,8 @@
   function showModal(type) {
     const settings = {
       intro: ['A CASE FOR INSPECTOR VALE', levelIndex ? 'A clue in the sleeper car' : 'Murder on the 9:17', level().intro, levelIndex ? 'Continue the case' : 'Begin investigation', 'I'],
-      between: ['NEW EVIDENCE - CASE FILE 01', 'The trail leads on', 'All four clues point to York. The missing button matches thread caught on the sleeper door. A service-key request places the suspect near the engine. A figure in a blue scarf may be our suspect.', 'Board the sleeper car', 'E'],
-      won: ['CASE CLOSED - LONDON, 10:21 PM', 'The mystery is solved', 'The blue scarf belongs to a passenger with fresh coal dust on their sleeve - the only person who could have reached the engine between York and London. Your investigation brings the culprit to justice. Final score: ' + score + ' points.', 'Play again', 'W'],
+      between: ['NEW EVIDENCE - CASE FILE 01', 'The trail leads on', 'The first carriage witnesses place the abandoned case and its compartment 14 ticket on the route to York. Their accounts lead to the sleeper car and the service key.', 'Board the sleeper car', 'E'],
+      won: ['CASE CLOSED - LONDON, 10:21 PM', 'The culprit is identified', 'Only one person was responsible: ' + culpritTarget.name + '. The blue scarf, coal dust and thread caught in the service key connect this passenger to the engine door. Final score: ' + score + ' points.', 'Play again', 'W'],
       lost: ['THE TRAIN REACHES LONDON', 'The trail has gone cold', 'The train pulls into the station before you can finish. You gathered ' + clues.length + ' of ' + totalClues + ' clues and earned ' + score + ' points.', 'Try again', 'T']
     }[type];
     $('#overlay').classList.remove('hidden');
@@ -83,7 +93,7 @@
       $('#overlay').classList.add('hidden');
       running = true;
       lastFrame = performance.now();
-      $('#status').innerHTML = 'Move close to a person or object, face it, then press <b>SPACE</b> to inspect.';
+      $('#status').innerHTML = 'Step 1: question all passengers and crew. Then step 2: search the objects. Move close, face a target, and press <b>SPACE</b>.';
     };
   }
 
@@ -113,6 +123,12 @@
   function updateHud() {
     const total = level().targets.length;
     const count = found.filter(Boolean).length;
+    const peopleTotal = level().targets.filter(target => target.kind === 'person').length;
+    const objectsTotal = level().targets.filter(target => target.kind === 'object').length;
+    const peopleFound = level().targets.reduce((sum, target, i) => sum + (target.kind === 'person' && found[i] ? 1 : 0), 0);
+    const objectsFound = level().targets.reduce((sum, target, i) => sum + (target.kind === 'object' && found[i] ? 1 : 0), 0);
+    const peopleComplete = peopleFound === peopleTotal;
+    const objectsComplete = objectsFound === objectsTotal;
     const remain = Math.max(0, secondsLeft);
     $('#timer').textContent = String(Math.floor(remain / 60)).padStart(2, '0') + ':' + String(Math.floor(remain % 60)).padStart(2, '0');
     $('#timer').style.color = remain < 20 ? '#ef8270' : '';
@@ -121,6 +137,13 @@
     $('#timeFill').style.background = remain < 20 ? '#c76751' : '';
     $('#progressFill').style.width = (100 * count / total) + '%';
     $('#progressText').textContent = count + ' / ' + total;
+    $('#peopleProgress').textContent = peopleFound + ' / ' + peopleTotal;
+    $('#objectsProgress').textContent = objectsFound + ' / ' + objectsTotal;
+    $('#stepPeople').classList.toggle('current', !peopleComplete);
+    $('#stepPeople').classList.toggle('complete', peopleComplete);
+    $('#stepObjects').classList.toggle('locked', !peopleComplete);
+    $('#stepObjects').classList.toggle('current', peopleComplete && !objectsComplete);
+    $('#stepObjects').classList.toggle('complete', objectsComplete);
     $('#targets').innerHTML = level().targets.map((target, i) =>
       '<div class="target ' + (found[i] ? 'done' : '') + '"><span class="targetIcon">' + (found[i] ? '&#10003;' : target.icon) + '</span><span class="targetName">' + target.name + '</span><span class="targetState">' + (found[i] ? 'FOUND' : 'PENDING') + '</span></div>'
     ).join('');
@@ -178,18 +201,27 @@
     return length < 62 && (dx / length * fx + dy / length * fy) > 0.2;
   }
 
+  function activeInvestigationKind() {
+    return level().targets.some((target, i) => target.kind === 'person' && !found[i]) ? 'person' : 'object';
+  }
+
   function beginInvestigation() {
     if (!running) return;
     if (investigation) { notify('Stay focused - investigation in progress.'); return; }
+    const activeKind = activeInvestigationKind();
     for (let i = 0; i < level().targets.length; i++) {
       const target = level().targets[i];
       if (!found[i] && facesTarget(target)) {
+        if (target.kind !== activeKind) {
+          notify(activeKind === 'person' ? 'Question every passenger and crew member before searching objects.' : 'Step 1 complete. Search the objects now.');
+          return;
+        }
         investigation = { index: i, progress: 0 };
         $('#status').innerHTML = 'Examining <b>' + target.name + '</b>... keep your distance.';
         return;
       }
     }
-    notify('Move closer and face a person or object.');
+    notify(activeKind === 'person' ? 'Move close to a passenger or crew member and press SPACE.' : 'Everyone has been questioned. Search for the remaining objects.');
   }
 
   function completeInvestigation() {
@@ -206,6 +238,12 @@
     if (found.every(Boolean)) {
       running = false;
       window.setTimeout(() => showModal(levelIndex ? 'won' : 'between'), 650);
+      return;
+    }
+    const peopleRemain = level().targets.some((candidate, i) => candidate.kind === 'person' && !found[i]);
+    if (target.kind === 'person' && !peopleRemain) {
+      notify('STEP 1 COMPLETE - NOW SEARCH THE OBJECTS');
+      $('#status').innerHTML = '<b>Step 1 complete.</b> Everyone has been questioned. Search the objects for evidence.';
     }
   }
 
@@ -490,15 +528,23 @@
   }
 
   function drawPerson(x, y, role) {
-    const coats = { conductor: '#293a3b', porter: '#53382b', passenger: '#5a4c55', waiter: '#3e5443' };
+    const coats = {
+      conductor: '#293a3b', porter: '#53382b', passenger: '#5a4c55',
+      traveler: '#4a5961', musician: '#5c4936', professor: '#58606a',
+      widow: '#553e48', culprit: '#38495b', waiter: '#3e5443'
+    };
+    const passengerRoles = ['passenger', 'traveler', 'musician', 'professor', 'widow', 'culprit'];
+    const isPassenger = passengerRoles.includes(role);
     ctx.fillStyle = '#100d0b77'; ctx.beginPath(); ctx.ellipse(x, y + 19, 16, 6, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = coats[role] || coats.conductor; ctx.beginPath(); ctx.roundRect(x - 11, y - 1, 22, 27, 5); ctx.fill();
     ctx.fillStyle = '#ddc7a4'; ctx.beginPath(); ctx.moveTo(x - 3, y); ctx.lineTo(x, y + 9); ctx.lineTo(x + 4, y); ctx.fill();
     ctx.fillStyle = '#d5ae85'; ctx.beginPath(); ctx.ellipse(x, y - 11, 9, 11, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = role === 'passenger' ? '#4a3934' : '#35271e';
+    ctx.fillStyle = isPassenger ? '#4a3934' : '#35271e';
     ctx.beginPath(); ctx.arc(x, y - 15, 9, Math.PI, Math.PI * 2); ctx.fill(); ctx.fillRect(x - 9, y - 15, 18, 4);
-    if (role === 'passenger') {
-      ctx.fillStyle = '#a76555'; ctx.fillRect(x - 8, y + 2, 16, 4);
+    if (isPassenger) {
+      const accent = role === 'culprit' ? '#607b9d' : role === 'musician' ? '#a76555' : role === 'widow' ? '#9a625d' : '#a67f55';
+      ctx.fillStyle = accent; ctx.fillRect(x - 8, y + 2, 16, 4);
+      if (role === 'culprit') ctx.fillRect(x + 4, y + 3, 4, 12);
       ctx.fillStyle = '#d2b77c'; ctx.fillRect(x - 2, y + 8, 4, 4);
     } else {
       ctx.fillStyle = role === 'waiter' ? '#d9d0b7' : '#d0ae67'; ctx.fillRect(x - 9, y - 20, 18, 3);
@@ -517,8 +563,8 @@
       ctx.strokeStyle = '#efd08c'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]); ctx.beginPath();
       ctx.arc(target.x, target.y, 30 + Math.sin(performance.now() / 180) * 2, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
     }
-    if (target.id === 'conductor' || target.id === 'porter' || target.id === 'passenger' || target.id === 'waiter') {
-      drawPerson(target.x, target.y, target.id);
+    if (target.kind === 'person' || target.id === 'conductor' || target.id === 'porter' || target.id === 'passenger' || target.id === 'waiter') {
+      drawPerson(target.x, target.y, target.appearance || target.id);
     } else if (target.id === 'case') {
       drawSeat({ x: target.x - 22, y: target.y - 20, w: 44, h: 38, luggage: true });
     } else if (target.id === 'ticket') {
