@@ -1,4 +1,4 @@
-﻿(() => {
+(() => {
   'use strict';
 
   const canvas = document.querySelector('#game');
@@ -9,7 +9,7 @@
 
   const levels = [
     {
-      title: 'The First Carriage', subtitle: 'NORTHBOUND - 9:17 PM', time: 165,
+      title: 'The First Carriage', subtitle: 'NORTHBOUND - 9:17 PM', time: 60,
       objective: 'Step 1: question the <strong>conductor</strong> and three passengers. Step 2: search the <strong>abandoned case</strong> and <strong>torn ticket</strong>.',
       intro: 'The 9:17 is bound for London through a hard night storm. Question the conductor and all three passengers first, then inspect the case and ticket. The carriage furniture is fixed in place.',
       targets: [
@@ -51,6 +51,12 @@
     }
   ];
 
+  const worldScaleX = WIDTH / 800;
+  if (worldScaleX !== 1) levels.forEach(chapter => {
+    chapter.targets.forEach(target => { target.x *= worldScaleX; });
+    chapter.obstacles.forEach(obstacle => { obstacle.x *= worldScaleX; obstacle.w *= worldScaleX; });
+    chapter.hazards.forEach(hazard => { hazard.x *= worldScaleX; hazard.min *= worldScaleX; hazard.max *= worldScaleX; hazard.r *= Math.min(worldScaleX, 1.25); hazard.speed *= worldScaleX; });
+  });
   const totalClues = levels.reduce((total, chapter) => total + chapter.targets.length, 0);
   const culpritTarget = levels.flatMap(chapter => chapter.targets).find(target => target.culprit);
 
@@ -65,7 +71,7 @@
   let clues = [];
   let hazards = [];
   let keys = Object.create(null);
-  let player = { x: 400, y: 402, radius: 12, speed: 178, facing: 'up', walk: 0 };
+  let player = { x: WIDTH / 2, y: 402, radius: 13, speed: 205, facing: 'up', walk: 0 };
   let clueEffect = null;
   let notesPulseTimeout = 0;
   let notesPulseToken = 0;
@@ -93,19 +99,20 @@
       $('#overlay').classList.add('hidden');
       running = true;
       lastFrame = performance.now();
-      $('#status').innerHTML = 'Step 1: question all passengers and crew. Then step 2: search the objects. Move close, face a target, and press <b>SPACE</b>.';
+      $('#status').innerHTML = 'Step 1: question all passengers and crew. Then step 2: search the objects. Move close, face a target, and press <b>E</b> or <b>SPACE</b>.';
     };
   }
 
   function setupLevel() {
-    player = { x: 400, y: 402, radius: 12, speed: 178, facing: 'up', walk: 0 };
+    player = { x: WIDTH / 2, y: 402, radius: 13, speed: 205, facing: 'up', walk: 0 };
     secondsLeft = level().time;
     found = level().targets.map(() => false);
     hazards = level().hazards.map(h => ({ ...h }));
     investigation = null;
     clueEffect = null;
     running = false;
-    $('#chapter').textContent = (levelIndex + 1) + ' / 2';
+    $('#chapter').textContent = 'LEVEL ' + (levelIndex + 1);
+    $('#chapterTitle').textContent = levelIndex ? 'The Sleeper Car' : 'The First Clues';
     $('#sceneTitle').textContent = level().title;
     $('#sceneSub').textContent = level().subtitle;
     $('#objective').innerHTML = level().objective;
@@ -130,9 +137,11 @@
     const peopleComplete = peopleFound === peopleTotal;
     const objectsComplete = objectsFound === objectsTotal;
     const remain = Math.max(0, secondsLeft);
-    $('#timer').textContent = String(Math.floor(remain / 60)).padStart(2, '0') + ':' + String(Math.floor(remain % 60)).padStart(2, '0');
+    $('#timer').textContent = Math.ceil(remain) + 's';
     $('#timer').style.color = remain < 20 ? '#ef8270' : '';
-    $('#score').textContent = String(score).padStart(3, '0');
+    $('#score').textContent = String(score);
+    const nextTarget = level().targets.find((target, i) => !found[i] && target.kind === (peopleComplete ? 'object' : 'person'));
+    $('#objective').textContent = nextTarget ? 'Investigate ' + nextTarget.name : 'Investigation complete';
     $('#timeFill').style.width = (100 * remain / level().time) + '%';
     $('#timeFill').style.background = remain < 20 ? '#c76751' : '';
     $('#progressFill').style.width = (100 * count / total) + '%';
@@ -198,7 +207,7 @@
     const length = Math.hypot(dx, dy) || 1;
     const fx = player.facing === 'right' ? 1 : player.facing === 'left' ? -1 : 0;
     const fy = player.facing === 'down' ? 1 : player.facing === 'up' ? -1 : 0;
-    return length < 62 && (dx / length * fx + dy / length * fy) > 0.2;
+    return length < 94 && (dx / length * fx + dy / length * fy) > 0.2;
   }
 
   function activeInvestigationKind() {
@@ -221,7 +230,7 @@
         return;
       }
     }
-    notify(activeKind === 'person' ? 'Move close to a passenger or crew member and press SPACE.' : 'Everyone has been questioned. Search for the remaining objects.');
+    notify(activeKind === 'person' ? 'Move close to a passenger or crew member and press E or Space.' : 'Everyone has been questioned. Search for the remaining objects.');
   }
 
   function completeInvestigation() {
@@ -276,7 +285,7 @@
         hazard.x = clamp(hazard.x, hazard.min, hazard.max);
       }
       if (distance(player, hazard) < player.radius + hazard.r) {
-        player.x = 400; player.y = 402; secondsLeft = Math.max(0, secondsLeft - 7); investigation = null;
+        player.x = WIDTH / 2; player.y = 402; secondsLeft = Math.max(0, secondsLeft - 7); investigation = null;
         notify('The service cart bumps you! 7 seconds lost.');
         $('#status').textContent = 'The cart interrupted your search. Watch its route.';
       }
@@ -284,7 +293,7 @@
 
     if (investigation) {
       const target = level().targets[investigation.index];
-      if (distance(player, target) > 78) { investigation = null; notify('Investigation interrupted.'); }
+      if (distance(player, target) > 112) { investigation = null; notify('Investigation interrupted.'); }
       else if ((investigation.progress += dt) >= target.duration) completeInvestigation();
     }
     if (toastSeconds > 0 && (toastSeconds -= dt) <= 0) $('#toast').classList.add('hidden');
@@ -371,118 +380,33 @@
   function drawCarriage() {
     const elapsed = performance.now();
     const wall = ctx.createLinearGradient(0, 0, 0, HEIGHT);
-    wall.addColorStop(0, '#3d281c');
-    wall.addColorStop(0.43, '#654329');
-    wall.addColorStop(1, '#2d211a');
-    ctx.fillStyle = wall;
-    ctx.fillRect(0, 0, WIDTH, HEIGHT);
-
-    ctx.fillStyle = '#111a26';
-    ctx.fillRect(0, 0, WIDTH, 18);
-    ctx.fillStyle = '#714a2c';
-    ctx.fillRect(0, 18, WIDTH, 11);
-    ctx.fillStyle = '#d0a25d';
-    ctx.fillRect(0, 27, WIDTH, 3);
-
-    for (let i = 0; i < 4; i++) {
-      const x = 27 + i * 190;
-      const y = 35;
-      const w = 160;
-      const h = 93;
-      roundedRect(x - 7, y - 10, w + 14, h + 22, 4, '#55351f', '#d1a35e');
-      drawWindowLandscape(x, y, w, h, i, elapsed);
-
-      ctx.fillStyle = '#67252a';
-      ctx.fillRect(x - 2, y - 1, 12, h - 2);
-      ctx.fillRect(x + w - 10, y - 1, 12, h - 2);
-      ctx.fillStyle = '#a34737';
-      ctx.fillRect(x + 2, y + 3, 4, h - 12);
-      ctx.fillRect(x + w - 5, y + 3, 4, h - 12);
-      ctx.fillStyle = '#8a633b';
-      ctx.fillRect(x - 9, y + h + 4, w + 18, 8);
-      ctx.fillStyle = '#d3aa66';
-      ctx.fillRect(x - 9, y + h + 4, w + 18, 2);
-      ctx.fillStyle = '#3e2b20';
-      ctx.fillRect(x + w / 2 - 3, y - 5, 6, h + 15);
+    wall.addColorStop(0, '#30291f'); wall.addColorStop(0.42, '#70482b'); wall.addColorStop(1, '#3b271d');
+    ctx.fillStyle = wall; ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    for (const x of [0, WIDTH - 39]) {
+      roundedRect(x, 22, 39, 468, 5, '#263747', '#70818a'); roundedRect(x + 8, 166, 23, 91, 8, '#101a25', '#83909a');
+      ctx.fillStyle = '#60717a'; ctx.fillRect(x + 11, 174, 17, 74); ctx.fillStyle = '#bd9b61'; ctx.fillRect(x + 24, 268, 5, 3);
     }
-
-    ctx.fillStyle = '#4a2e1e';
-    ctx.fillRect(0, 149, WIDTH, 81);
-    for (let x = 0; x < WIDTH; x += 100) {
-      ctx.fillStyle = x % 200 === 0 ? '#57351f' : '#603d25';
-      ctx.fillRect(x + 3, 153, 94, 72);
-      ctx.fillStyle = 'rgba(224,177,105,0.16)';
-      ctx.fillRect(x + 7, 158, 2, 62);
-      ctx.strokeStyle = 'rgba(18,14,12,0.48)';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(x + 3, 153, 94, 72);
+    ctx.fillStyle = '#172536'; ctx.fillRect(0, 0, WIDTH, 20); ctx.fillStyle = '#513722'; ctx.fillRect(0, 20, WIDTH, 13); ctx.fillStyle = '#d2a45f'; ctx.fillRect(0, 31, WIDTH, 4); ctx.fillStyle = '#785033'; ctx.fillRect(38, 34, WIDTH - 76, 238);
+    for (let i = 0; i < 5; i++) {
+      const x = 92 + i * 228, y = 48, w = 164, h = 77;
+      roundedRect(x - 8, y - 9, w + 16, h + 19, 4, '#39291e', '#c69a5a'); drawWindowLandscape(x, y, w, h, i, elapsed);
+      ctx.fillStyle = '#76272b'; ctx.fillRect(x - 6, y - 3, 18, h + 8); ctx.fillRect(x + w - 12, y - 3, 18, h + 8); ctx.fillStyle = '#a4483e'; ctx.fillRect(x + 2, y + 3, 5, h - 10); ctx.fillRect(x + w - 7, y + 3, 5, h - 10);
+      ctx.fillStyle = '#8c623a'; ctx.fillRect(x - 10, y + h + 8, w + 20, 8); ctx.fillStyle = '#dfb86f'; ctx.fillRect(x - 10, y + h + 8, w + 20, 2); ctx.fillStyle = '#292019'; ctx.fillRect(x + w / 2 - 3, y - 6, 6, h + 17);
     }
-    ctx.fillStyle = '#a07443';
-    ctx.fillRect(0, 228, WIDTH, 7);
-    ctx.fillStyle = '#dfb86d';
-    ctx.fillRect(0, 228, WIDTH, 2);
-
-    for (const x of [205, 400, 595]) {
-      const glow = ctx.createRadialGradient(x, 181, 2, x, 181, 56);
-      glow.addColorStop(0, 'rgba(255,201,108,0.27)');
-      glow.addColorStop(1, 'rgba(255,201,108,0)');
-      ctx.fillStyle = glow;
-      ctx.fillRect(x - 58, 125, 116, 100);
-      roundedRect(x - 12, 164, 24, 34, 3, '#77522d', '#c79650');
-      ctx.fillStyle = '#edc578';
-      ctx.fillRect(x - 7, 168, 14, 20);
-      ctx.fillStyle = '#fff0bd';
-      ctx.fillRect(x - 4, 170, 8, 12);
-      ctx.fillStyle = '#51341e';
-      ctx.fillRect(x - 15, 195, 30, 4);
-    }
-
-    const floor = ctx.createLinearGradient(0, 235, 0, HEIGHT);
-    floor.addColorStop(0, '#80552f');
-    floor.addColorStop(1, '#39251b');
-    ctx.fillStyle = floor;
-    ctx.fillRect(0, 235, WIDTH, HEIGHT - 235);
-    ctx.fillStyle = 'rgba(34,20,15,0.26)';
-    for (let y = 255; y < HEIGHT; y += 44) ctx.fillRect(0, y, WIDTH, 2);
-    for (let x = -80; x < WIDTH; x += 112) {
-      ctx.fillStyle = 'rgba(35,21,16,0.3)';
-      ctx.fillRect(x + ((Math.floor((x + 80) / 112) % 2) * 48), 235, 2, HEIGHT - 235);
-    }
-
-    roundedRect(57, 251, 686, 214, 5, '#501b24', '#d1a35e');
-    ctx.strokeStyle = '#a77743';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(67, 261, 666, 194);
-    ctx.strokeStyle = 'rgba(221,178,105,0.32)';
-    ctx.lineWidth = 1;
-    for (let x = 86; x < 724; x += 32) {
-      ctx.beginPath();
-      ctx.moveTo(x, 268);
-      ctx.lineTo(x + 8, 276);
-      ctx.lineTo(x, 284);
-      ctx.lineTo(x - 8, 276);
-      ctx.closePath();
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(x, 432);
-      ctx.lineTo(x + 8, 440);
-      ctx.lineTo(x, 448);
-      ctx.lineTo(x - 8, 440);
-      ctx.closePath();
-      ctx.stroke();
-    }
-
-    for (const x of [18, WIDTH - 37]) {
-      roundedRect(x, 258, 21, 179, 3, '#182735', '#b08953');
-      ctx.fillStyle = '#263c4a';
-      ctx.fillRect(x + 4, 266, 13, 151);
-      ctx.fillStyle = '#a97d46';
-      ctx.fillRect(x + 6, 324, 9, 4);
-      ctx.fillStyle = '#d9b46d';
-      ctx.fillRect(x + 14, 328, 3, 8);
-    }
+    ctx.fillStyle = '#412a1d'; ctx.fillRect(38, 145, WIDTH - 76, 125);
+    for (let x = 45; x < WIDTH - 40; x += 92) { ctx.fillStyle = (Math.floor(x / 92) % 2) ? '#603d26' : '#69442a'; ctx.fillRect(x, 149, 86, 113); ctx.strokeStyle = '#2c2019'; ctx.lineWidth = 3; ctx.strokeRect(x, 149, 86, 113); ctx.fillStyle = 'rgba(238,190,115,.13)'; ctx.fillRect(x + 6, 155, 2, 98); }
+    for (let i = 0; i < 9; i++) { const x = 83 + i * 129; roundedRect(x, 188, 112, 76, 5, '#163c2b', '#68482d'); ctx.fillStyle = '#28583a'; ctx.fillRect(x + 8, 194, 96, 9); ctx.fillStyle = '#39724a'; ctx.fillRect(x + 12, 199, 88, 4); ctx.fillStyle = '#9b7041'; ctx.fillRect(x + 5, 256, 102, 6); ctx.fillStyle = '#d0a45e'; ctx.fillRect(x + 2, 188, 4, 73); ctx.fillRect(x + 106, 188, 4, 73); }
+    ctx.fillStyle = '#a37847'; ctx.fillRect(39, 267, WIDTH - 78, 8); ctx.fillStyle = '#dfb76a'; ctx.fillRect(39, 267, WIDTH - 78, 2);
+    for (const x of [300, 600, 900]) { const glow = ctx.createRadialGradient(x, 179, 3, x, 179, 77); glow.addColorStop(0, 'rgba(255,203,114,.23)'); glow.addColorStop(1, 'rgba(255,203,114,0)'); ctx.fillStyle = glow; ctx.fillRect(x - 80, 115, 160, 125); roundedRect(x - 13, 160, 26, 36, 5, '#704a29', '#c69a58'); ctx.fillStyle = '#f3d187'; ctx.beginPath(); ctx.ellipse(x, 158, 16, 20, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#fff0bd'; ctx.beginPath(); ctx.ellipse(x, 156, 9, 14, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#4b321f'; ctx.fillRect(x - 18, 194, 36, 5); }
+    const floor = ctx.createLinearGradient(0, 276, 0, HEIGHT); floor.addColorStop(0, '#805331'); floor.addColorStop(1, '#38241b'); ctx.fillStyle = floor; ctx.fillRect(38, 275, WIDTH - 76, HEIGHT - 275);
+    for (let y = 286; y < HEIGHT; y += 35) { ctx.fillStyle = 'rgba(28,18,13,.38)'; ctx.fillRect(40, y, WIDTH - 80, 2); }
+    for (let x = 50; x < WIDTH - 40; x += 113) { ctx.fillStyle = 'rgba(30,18,13,.3)'; ctx.fillRect(x, 276, 2, HEIGHT - 276); }
+    roundedRect(112, 284, 976, 150, 5, '#652127', '#c18c4e'); ctx.strokeStyle = '#a97541'; ctx.lineWidth = 3; ctx.strokeRect(122, 294, 956, 130); ctx.strokeStyle = 'rgba(231,185,113,.29)'; ctx.lineWidth = 1;
+    for (let x = 142; x < 1070; x += 34) { ctx.beginPath(); ctx.moveTo(x, 302); ctx.lineTo(x + 8, 310); ctx.lineTo(x, 318); ctx.lineTo(x - 8, 310); ctx.closePath(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x, 399); ctx.lineTo(x + 8, 407); ctx.lineTo(x, 415); ctx.lineTo(x - 8, 407); ctx.closePath(); ctx.stroke(); }
+    for (const x of [112, 278, 456, 634, 812, 990]) { roundedRect(x, 440, 150, 46, 4, '#17422e', '#8d6239'); ctx.fillStyle = '#2d6742'; ctx.fillRect(x + 9, 445, 132, 7); ctx.fillStyle = '#bd9255'; ctx.fillRect(x + 3, 481, 144, 4); }
+    ctx.fillStyle = '#a67a45'; ctx.fillRect(40, 486, WIDTH - 80, 8); ctx.fillStyle = '#e0b86e'; ctx.fillRect(40, 486, WIDTH - 80, 2);
+    for (const x of [69, WIDTH - 78]) { ctx.fillStyle = '#553c27'; ctx.fillRect(x + 9, 225, 30, 31); ctx.fillStyle = '#946640'; ctx.fillRect(x + 5, 222, 38, 8); for (let leaf = 0; leaf < 7; leaf++) { const a = leaf * Math.PI * 2 / 7; ctx.fillStyle = leaf % 2 ? '#356044' : '#527747'; ctx.beginPath(); ctx.ellipse(x + 24 + Math.cos(a) * 12, 211 + Math.sin(a) * 12, 7, 13, a, 0, Math.PI * 2); ctx.fill(); } }
   }
-
   function drawSeat(o) {
     if (o.luggage) {
       ctx.fillStyle = 'rgba(12,8,6,0.45)';
@@ -609,7 +533,7 @@
     }
     if (selected && !active) {
       roundedRect(target.x - 51, target.y - 57, 102, 18, 4, '#211c15', '#9e8052');
-      ctx.fillStyle = '#f0d49c'; ctx.font = '9px monospace'; ctx.textAlign = 'center'; ctx.fillText('SPACE - INSPECT', target.x, target.y - 44);
+      ctx.fillStyle = '#f0d49c'; ctx.font = '9px monospace'; ctx.textAlign = 'center'; ctx.fillText('E - INVESTIGATE', target.x, target.y - 44);
     }
     if (active) {
       roundedRect(target.x - 33, target.y - 52, 66, 8, 4, '#211d17', '#aa8a5a');
@@ -723,8 +647,9 @@
 
   window.addEventListener('keydown', event => {
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(event.code)) event.preventDefault();
+    if (event.code === 'KeyR' && !event.repeat) { newGame(); return; }
     keys[event.code] = true;
-    if (event.code === 'Space' && !event.repeat) beginInvestigation();
+    if ((event.code === 'Space' || event.code === 'KeyE') && !event.repeat) beginInvestigation();
   });
   window.addEventListener('keyup', event => { keys[event.code] = false; });
   window.addEventListener('blur', () => { keys = Object.create(null); });

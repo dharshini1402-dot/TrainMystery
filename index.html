@@ -1,99 +1,73 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#17130f">
-    <title>Train Mystery</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#07111e">
+  <title>Train Mystery</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <main class="app-shell">
-        <header class="topbar">
-            <div class="brand">
-                <span class="brand-seal">IV</span>
-                <div><p>INSPECTOR VALE</p><h1>TRAIN MYSTERY</h1></div>
-            </div>
-            <div class="chapter-badge"><span>CASE FILE</span><strong id="chapter">1 / 2</strong></div>
-            <button id="restart" class="restart-button" type="button">Restart case</button>
-        </header>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="train-mark" aria-hidden="true">🚂</span>
+        <div class="brand-copy"><h1>TRAIN MYSTERY</h1><p>Uncover the Truth on Rails</p></div>
+      </div>
+      <div class="chapter-badge"><strong id="chapter">LEVEL 1</strong><span id="chapterTitle">The First Clues</span></div>
+      <div class="score-display">Score: <strong id="score">0</strong></div>
+      <div class="time-display">Time: <strong id="timer">165s</strong><span class="time-track"><i id="timeFill"></i></span></div>
+      <button id="restart" class="restart-button" type="button"><span aria-hidden="true">⟳</span> Restart (R)</button>
+    </header>
 
-        <div class="game-layout">
-            <section class="scene-card" aria-label="Train carriage investigation">
-                <div class="scene-header">
-                    <div>
-                        <p id="sceneSub" class="scene-subtitle">NORTHBOUND - 9:17 PM</p>
-                        <h2 id="sceneTitle">The First Carriage</h2>
-                    </div>
-                    <div class="timer-card">
-                        <span>TIME REMAINING</span>
-                        <strong id="timer">02:00</strong>
-                        <div class="time-track"><span id="timeFill"></span></div>
-                    </div>
-                </div>
-
-                <div class="canvas-stage">
-                    <canvas id="game" width="800" height="500" aria-label="Train carriage game area">
-                        Your browser does not support HTML canvas.
-                    </canvas>
-                    <div id="overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-                        <div class="modal-card">
-                            <div class="modal-topline">
-                                <span id="eyebrow">A CASE FOR INSPECTOR VALE</span>
-                                <span id="seal" class="modal-seal">I</span>
-                            </div>
-                            <h3 id="modalTitle">Murder on the 9:17</h3>
-                            <p id="modalText"></p>
-                            <button id="modalAction" class="primary-button" type="button">Begin investigation</button>
-                        </div>
-                    </div>
-                    <div id="toast" class="toast hidden" role="status"></div>
-                </div>
-
-                <div class="scene-footer">
-                    <p id="status">Move with WASD or arrow keys. Press Space to inspect.</p>
-                    <span class="control-hint">MOVE: WASD / ARROWS | INSPECT: SPACE</span>
-                </div>
-            </section>
-
-            <aside class="case-sidebar">
-                <section class="score-card">
-                    <div><span>CASE SCORE</span><strong id="score">000</strong></div>
-                    <div><span>CLUES FOUND</span><strong id="progressText">0 / 2</strong></div>
-                </section>
-
-                <section class="info-card objective-card">
-                    <div class="card-heading">CASE OBJECTIVE</div>
-                    <div id="objective"></div>
-                    <div class="progress-track"><span id="progressFill"></span></div>
-                </section>
-
-                <section class="info-card investigation-guide" aria-label="Two-step investigation guide">
-                    <div class="card-heading">INVESTIGATION GUIDE</div>
-                    <div id="stepPeople" class="investigation-step current">
-                        <span class="step-number">1</span>
-                        <div class="step-copy"><strong>Question passengers &amp; crew</strong><p>Move close, face someone, then press Space.</p></div>
-                        <span id="peopleProgress" class="step-progress">0 / 4</span>
-                    </div>
-                    <div id="stepObjects" class="investigation-step locked">
-                        <span class="step-number">2</span>
-                        <div class="step-copy"><strong>Search the objects</strong><p>When everyone is questioned, inspect the evidence.</p></div>
-                        <span id="objectsProgress" class="step-progress">0 / 2</span>
-                    </div>
-                </section>
-
-                <section class="info-card">
-                    <div class="card-heading">PEOPLE &amp; OBJECTS</div>
-                    <div id="targets" class="target-list"></div>
-                </section>
-
-                <section class="info-card clues-card">
-                    <div class="card-heading">CASE NOTES</div>
-                    <div id="clues" class="clue-list empty">No evidence yet. The smallest detail can crack a case.</div>
-                </section>
-            </aside>
+    <section class="scene-card" aria-label="Train carriage investigation">
+      <div class="canvas-stage">
+        <canvas id="game" width="1200" height="510" aria-label="Train carriage game area">Your browser does not support HTML canvas.</canvas>
+        <div id="overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+          <div class="modal-card">
+            <div class="modal-topline"><span id="eyebrow">A CASE FOR INSPECTOR VALE</span><span id="seal" class="modal-seal">I</span></div>
+            <h2 id="modalTitle">Murder on the 9:17</h2><p id="modalText"></p>
+            <button id="modalAction" class="primary-button" type="button">Begin investigation</button>
+          </div>
         </div>
-    </main>
-    <script src="train.js"></script>
+        <div id="toast" class="toast hidden" role="status"></div>
+      </div>
+    </section>
+
+    <section class="mission-strip" aria-label="Mission and controls">
+      <div class="mission-panel">
+        <h2>MISSION:</h2>
+        <div id="stepPeople" class="mission-step current"><span class="check-box"></span><span>1. Investigate passengers &amp; crew</span><b id="peopleProgress">0 / 4</b></div>
+        <div id="stepObjects" class="mission-step locked"><span class="check-box"></span><span>2. Investigate the objects</span><b id="objectsProgress">0 / 2</b></div>
+      </div>
+      <div class="objective-panel">
+        <h2>Current Objective:</h2>
+        <div id="objective" class="objective-box">Investigate the passengers</div>
+        <p id="status">Move close, face a person, and press E to investigate.</p>
+      </div>
+      <div class="controls-panel">
+        <h2>CONTROLS:</h2>
+        <div class="controls-grid">
+          <div class="move-keys"><span class="key up">W</span><span class="control-word">Move</span><span class="key">A</span><span class="key">S</span><span class="key">D</span></div>
+          <div class="control-pair"><span class="key wide">E</span><span class="control-word">Investigate</span></div>
+          <div class="control-pair"><span class="key wide">R</span><span class="control-word">Restart</span></div>
+        </div>
+        <span class="extra-control">Arrow keys and Space also work</span>
+      </div>
+    </section>
+
+    <section class="route-strip" aria-hidden="true">
+      <div class="distant-hills"></div><div class="pine-line"></div><div class="rail-line"></div>
+      <div class="route-train"><span></span><i></i><i></i><i></i></div>
+    </section>
+    <p class="tagline">Different people. Different stories. One destination: the truth.</p>
+
+    <div class="hidden-data" aria-hidden="true">
+      <span id="sceneSub">NORTHBOUND - 9:17 PM</span><span id="sceneTitle">The First Carriage</span>
+      <span id="progressText">0 / 6</span><span id="progressFill"></span>
+      <div id="targets"></div><div id="clues"></div>
+    </div>
+  </main>
+  <script src="train.js"></script>
 </body>
 </html>
