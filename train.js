@@ -66,6 +66,7 @@
   let levelIndex = 0;
   let score = 0;
   let secondsLeft = 120;
+  let lowTimeWarned = false;
   let running = false;
   let paused = false;
   let lastFrame = 0;
@@ -117,6 +118,7 @@
     investigation = null;
     clueEffect = null;
     running = false;
+    lowTimeWarned = false;
     paused = false;
     $('#chapter').textContent = 'LEVEL ' + (levelIndex + 1);
     $('#chapterTitle').textContent = levelIndex ? 'The Sleeper Car' : 'The First Clues';
@@ -296,6 +298,10 @@
     if (!running) return;
     secondsLeft -= dt;
     if (secondsLeft <= 0) { secondsLeft = 0; running = false; updateHud(); showModal('lost'); return; }
+    if (!lowTimeWarned && secondsLeft <= 15) {
+      lowTimeWarned = true;
+      notify('15 seconds left! Finish your investigation.');
+    }
 
     let dx = 0;
     let dy = 0;
