@@ -175,6 +175,13 @@
     setupLevel();
   }
 
+  function restartCurrentLevel() {
+    if (levelIndex === 0) { newGame(); return; }
+    score = levelScoreStart;
+    clues = clues.slice(0, levelClueStart);
+    setupLevel();
+  }
+
   function updateHud() {
     const total = level().targets.length;
     const count = found.filter(Boolean).length;
@@ -726,7 +733,7 @@
       $('#modalAction').click();
       return;
     }
-    if (event.code === 'KeyR' && !event.repeat) { newGame(); return; }
+    if (event.code === 'KeyR' && !event.repeat) { restartCurrentLevel(); return; }
     if ((event.code === 'KeyP' || event.code === 'Escape') && !event.repeat) { if (event.code === 'Escape') event.preventDefault(); togglePause(); return; }
     keys[event.code] = true;
     if ((event.code === 'Space' || event.code === 'KeyE') && !event.repeat) beginInvestigation();
@@ -756,7 +763,7 @@
       if (button.dataset.touchAction === 'pause') togglePause();
     });
   });
-  $('#restart').addEventListener('click', newGame);
+  $('#restart').addEventListener('click', restartCurrentLevel);
 
 
   setupLevel();
