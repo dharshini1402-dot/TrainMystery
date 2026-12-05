@@ -739,7 +739,10 @@
     if ((event.code === 'Space' || event.code === 'KeyE') && !event.repeat) beginInvestigation();
   });
   window.addEventListener('keyup', event => { keys[event.code] = false; });
-  window.addEventListener('blur', () => { keys = Object.create(null); });
+  window.addEventListener('blur', () => {
+    keys = Object.create(null);
+    if (running) togglePause();
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && running) togglePause();
   });
