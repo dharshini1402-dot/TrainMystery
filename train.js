@@ -366,7 +366,7 @@
         hazard.x = clamp(hazard.x, hazard.min, hazard.max);
       }
       if (distance(player, hazard) < player.radius + hazard.r) {
-        player.x = WIDTH / 2; player.y = 402; secondsLeft = Math.max(0, secondsLeft - 7); investigation = null;
+        player.x = WIDTH * 0.18; player.y = 402; secondsLeft = Math.max(0, secondsLeft - 7); investigation = null;
         notify('The service cart bumps you! 7 seconds lost.');
         $('#status').textContent = 'The cart interrupted your search. Watch its route.';
       }
