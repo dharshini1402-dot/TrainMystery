@@ -133,6 +133,7 @@
     running = false;
     lowTimeWarned = false;
     paused = false;
+    syncPauseButtons();
     $('#chapter').textContent = 'LEVEL ' + (levelIndex + 1);
     $('#chapterTitle').textContent = levelIndex ? 'The Sleeper Car' : 'The First Clues';
     $('#peopleMission').textContent = levelIndex ? 'Investigate passengers (any order)' : '1. Investigate passengers & crew';
@@ -144,11 +145,19 @@
     showModal('intro');
   }
 
+  function syncPauseButtons() {
+    document.querySelectorAll('[data-touch-action="pause"]').forEach(button => {
+      button.textContent = paused ? 'Resume' : 'Pause';
+      button.setAttribute('aria-pressed', String(paused));
+    });
+  }
+
   function togglePause() {
     if (!$('#overlay').classList.contains('hidden')) return;
     if (!running && !paused) return;
     paused = !paused;
     running = !paused;
+    syncPauseButtons();
     keys = Object.create(null);
     if (paused) {
       notify('Paused. Press P to resume.');
@@ -297,7 +306,8 @@
     investigation = null;
     clueEffect = { x: target.x, y: target.y, points: target.points, startedAt: performance.now() };
     notify('EVIDENCE RECORDED - +' + target.points + ' points');
-    $('#status').innerHTML = '<b>Evidence recorded.</b> ' + target.clue;
+    const levelCluesFound = found.filter(Boolean).length;
+    $('#status').innerHTML = '<b>Evidence recorded (' + levelCluesFound + '/' + level().targets.length + ').</b> ' + target.clue;
     updateHud();
     pulseCaseNotes();
     if (found.every(Boolean)) {
@@ -709,8 +719,13 @@
 
   window.addEventListener('keydown', event => {
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(event.code)) event.preventDefault();
+    if (event.code === 'Enter' && !event.repeat && !$('#overlay').classList.contains('hidden')) {
+      event.preventDefault();
+      $('#modalAction').click();
+      return;
+    }
     if (event.code === 'KeyR' && !event.repeat) { newGame(); return; }
-    if (event.code === 'KeyP' && !event.repeat) { togglePause(); return; }
+    if ((event.code === 'KeyP' || event.code === 'Escape') && !event.repeat) { if (event.code === 'Escape') event.preventDefault(); togglePause(); return; }
     keys[event.code] = true;
     if ((event.code === 'Space' || event.code === 'KeyE') && !event.repeat) beginInvestigation();
   });
