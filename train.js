@@ -67,6 +67,7 @@
   let score = 0;
   let secondsLeft = 120;
   let running = false;
+  let paused = false;
   let lastFrame = 0;
   let toastSeconds = 0;
   let investigation = null;
@@ -116,6 +117,7 @@
     investigation = null;
     clueEffect = null;
     running = false;
+    paused = false;
     $('#chapter').textContent = 'LEVEL ' + (levelIndex + 1);
     $('#chapterTitle').textContent = levelIndex ? 'The Sleeper Car' : 'The First Clues';
     $('#peopleMission').textContent = levelIndex ? 'Investigate passengers (any order)' : '1. Investigate passengers & crew';
@@ -127,6 +129,21 @@
     showModal('intro');
   }
 
+  function togglePause() {
+    if (!$('#overlay').classList.contains('hidden')) return;
+    if (!running && !paused) return;
+    paused = !paused;
+    running = !paused;
+    keys = Object.create(null);
+    if (paused) {
+      notify('Paused. Press P to resume.');
+      $('#status').textContent = 'Paused. Press P to resume.';
+    } else {
+      lastFrame = performance.now();
+      notify('Investigation resumed.');
+      $('#status').textContent = 'Investigation resumed. Continue your search.';
+    }
+  }
   function newGame() {
     levelIndex = 0;
     score = 0;
@@ -667,6 +684,7 @@
   window.addEventListener('keydown', event => {
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(event.code)) event.preventDefault();
     if (event.code === 'KeyR' && !event.repeat) { newGame(); return; }
+    if (event.code === 'KeyP' && !event.repeat) { togglePause(); return; }
     keys[event.code] = true;
     if ((event.code === 'Space' || event.code === 'KeyE') && !event.repeat) beginInvestigation();
   });
