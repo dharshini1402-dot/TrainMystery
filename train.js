@@ -217,7 +217,9 @@
     $('#targets').innerHTML = level().targets.map((target, i) =>
       '<div class="target ' + (found[i] ? 'done' : '') + '"><span class="targetIcon">' + (found[i] ? '&#10003;' : target.icon) + '</span><span class="targetName">' + target.name + '</span><span class="targetState">' + (found[i] ? 'FOUND' : 'PENDING') + '</span></div>'
     ).join('');
-    $('#clues').innerHTML = clues.length ? clues.map(clue => '<div class="clue"><b>' + clue.name + '</b> - ' + clue.clue + '</div>').join('') : 'No evidence yet. The smallest detail can crack a case.';
+    const cluesMarkup = clues.length ? clues.map(clue => '<div class="clue"><b>' + clue.name + '</b> - ' + clue.clue + '</div>').join('') : 'No evidence yet. The smallest detail can crack a case.';
+    if ($('#clues').innerHTML !== cluesMarkup) $('#clues').innerHTML = cluesMarkup;
+    $('#clueCount').textContent = clues.length + ' / ' + totalClues;
     $('#clues').classList.toggle('empty', !clues.length);
   }
 
