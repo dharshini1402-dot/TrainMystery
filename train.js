@@ -30,8 +30,8 @@
     },
     {
       title: 'The Sleeper Car', subtitle: 'AFTER YORK - 10:03 PM', time: 175,
-      objective: 'Step 1: question every passenger and crew member. Step 2: inspect the <strong>blue scarf</strong> and <strong>brass service key</strong>. Watch the service cart.',
-      intro: 'Several passengers and crew members are aboard, but only one person is the culprit. Question everyone before searching the scarf and service key. Fixed seats and luggage narrow the aisles while the service cart moves.',
+      objective: 'Investigate passengers and objects in any order while avoiding two moving service carts.',
+      intro: 'Several passengers and crew members are aboard, but only one person is the culprit. Investigate passengers and the scarf or service key in either order. Fixed seats and luggage narrow the aisles while two service carts move through the carriage.',
       targets: [
         { id: 'porter', kind: 'person', appearance: 'porter', name: 'The Sleeper Porter', icon: 'P', x: 107, y: 260, duration: 2.7, points: 180, clue: 'The porter saw a reserved passenger in a blue scarf leave the sleeper car just after York.' },
         { id: 'waiter', kind: 'person', appearance: 'waiter', name: 'The Dining-Car Waiter', icon: 'W', x: 684, y: 368, duration: 2.4, points: 160, clue: 'A passenger with coal dust on one cuff asked for the service key at York.' },
@@ -47,7 +47,10 @@
         { x: 502, y: 330, w: 105, h: 54 }, { x: 365, y: 344, w: 56, h: 36, luggage: true },
         { x: 78, y: 307, w: 68, h: 42 }, { x: 625, y: 285, w: 74, h: 44 },
         { x: 616, y: 411, w: 46, h: 32, luggage: true }, { x: 432, y: 410, w: 40, h: 30, luggage: true }
-      ], hazards: [{ x: 390, y: 197, r: 18, speed: 64, dir: 1, min: 345, max: 465 }]
+      ], hazards: [
+        { x: 390, y: 197, r: 18, speed: 64, dir: 1, min: 345, max: 465 },
+        { x: 540, y: 390, r: 18, speed: 76, dir: 1, min: 490, max: 650 }
+      ]
     }
   ];
 
@@ -99,7 +102,9 @@
       $('#overlay').classList.add('hidden');
       running = true;
       lastFrame = performance.now();
-      $('#status').innerHTML = 'Step 1: question all passengers and crew. Then step 2: search the objects. Move close, face a target, and press <b>E</b> or <b>SPACE</b>.';
+      $('#status').innerHTML = levelIndex
+        ? 'Level 2: investigate passengers and objects in either order. Avoid the moving carts; press <b>E</b> near a target.'
+        : 'Step 1: question all passengers and crew. Then step 2: search the objects. Move close, face a target, and press <b>E</b> or <b>SPACE</b>.';
     };
   }
 
@@ -113,6 +118,8 @@
     running = false;
     $('#chapter').textContent = 'LEVEL ' + (levelIndex + 1);
     $('#chapterTitle').textContent = levelIndex ? 'The Sleeper Car' : 'The First Clues';
+    $('#peopleMission').textContent = levelIndex ? 'Investigate passengers (any order)' : '1. Investigate passengers & crew';
+    $('#objectsMission').textContent = levelIndex ? 'Search objects (any order)' : '2. Investigate the objects';
     $('#sceneTitle').textContent = level().title;
     $('#sceneSub').textContent = level().subtitle;
     $('#objective').innerHTML = level().objective;
@@ -140,18 +147,26 @@
     $('#timer').textContent = Math.ceil(remain) + 's';
     $('#timer').style.color = remain < 20 ? '#ef8270' : '';
     $('#score').textContent = String(score);
-    const nextTarget = level().targets.find((target, i) => !found[i] && target.kind === (peopleComplete ? 'object' : 'person'));
-    $('#objective').textContent = nextTarget ? 'Investigate ' + nextTarget.name : 'Investigation complete';
+    if (levelIndex === 0) {
+      const nextTarget = level().targets.find((target, i) => !found[i] && target.kind === (peopleComplete ? 'object' : 'person'));
+      $('#objective').textContent = nextTarget ? 'Investigate ' + nextTarget.name : 'Investigation complete';
+    } else {
+      const openGoals = [];
+      if (!peopleComplete) openGoals.push('passengers');
+      if (!objectsComplete) openGoals.push('objects');
+      $('#objective').textContent = openGoals.length ? 'Investigate ' + openGoals.join(' and ') + ' in any order' : 'Investigation complete';
+    }
     $('#timeFill').style.width = (100 * remain / level().time) + '%';
     $('#timeFill').style.background = remain < 20 ? '#c76751' : '';
     $('#progressFill').style.width = (100 * count / total) + '%';
     $('#progressText').textContent = count + ' / ' + total;
     $('#peopleProgress').textContent = peopleFound + ' / ' + peopleTotal;
     $('#objectsProgress').textContent = objectsFound + ' / ' + objectsTotal;
+    const sequentialInvestigation = levelIndex === 0;
     $('#stepPeople').classList.toggle('current', !peopleComplete);
     $('#stepPeople').classList.toggle('complete', peopleComplete);
-    $('#stepObjects').classList.toggle('locked', !peopleComplete);
-    $('#stepObjects').classList.toggle('current', peopleComplete && !objectsComplete);
+    $('#stepObjects').classList.toggle('locked', sequentialInvestigation && !peopleComplete);
+    $('#stepObjects').classList.toggle('current', sequentialInvestigation ? (peopleComplete && !objectsComplete) : !objectsComplete);
     $('#stepObjects').classList.toggle('complete', objectsComplete);
     $('#targets').innerHTML = level().targets.map((target, i) =>
       '<div class="target ' + (found[i] ? 'done' : '') + '"><span class="targetIcon">' + (found[i] ? '&#10003;' : target.icon) + '</span><span class="targetName">' + target.name + '</span><span class="targetState">' + (found[i] ? 'FOUND' : 'PENDING') + '</span></div>'
@@ -211,6 +226,7 @@
   }
 
   function activeInvestigationKind() {
+    if (levelIndex === 1) return null;
     return level().targets.some((target, i) => target.kind === 'person' && !found[i]) ? 'person' : 'object';
   }
 
@@ -221,7 +237,7 @@
     for (let i = 0; i < level().targets.length; i++) {
       const target = level().targets[i];
       if (!found[i] && facesTarget(target)) {
-        if (target.kind !== activeKind) {
+        if (activeKind && target.kind !== activeKind) {
           notify(activeKind === 'person' ? 'Question every passenger and crew member before searching objects.' : 'Step 1 complete. Search the objects now.');
           return;
         }
@@ -230,9 +246,12 @@
         return;
       }
     }
-    notify(activeKind === 'person' ? 'Move close to a passenger or crew member and press E or Space.' : 'Everyone has been questioned. Search for the remaining objects.');
+    notify(activeKind === 'person'
+      ? 'Move close to a passenger or crew member and press E or Space.'
+      : activeKind === 'object'
+        ? 'Everyone has been questioned. Search for the remaining objects.'
+        : 'Move close to any passenger or object and press E or Space.');
   }
-
   function completeInvestigation() {
     const target = level().targets[investigation.index];
     found[investigation.index] = true;
@@ -250,7 +269,7 @@
       return;
     }
     const peopleRemain = level().targets.some((candidate, i) => candidate.kind === 'person' && !found[i]);
-    if (target.kind === 'person' && !peopleRemain) {
+    if (levelIndex === 0 && target.kind === 'person' && !peopleRemain) {
       notify('STEP 1 COMPLETE - NOW SEARCH THE OBJECTS');
       $('#status').innerHTML = '<b>Step 1 complete.</b> Everyone has been questioned. Search the objects for evidence.';
     }
